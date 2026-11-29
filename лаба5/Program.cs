@@ -1,4 +1,7 @@
 ﻿using System;
+using System.IO;
+using ChefSaladBuilder.Builders;
+using ChefSaladBuilder.Models;
 
 namespace ChefSaladBuilder
 {
@@ -6,7 +9,46 @@ namespace ChefSaladBuilder
     {
         private static void Main()
         {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
 
+            string recipePath = Path.Combine(AppContext.BaseDirectory, "salad_recipe.txt");
+            Salad salad = BuildSampleSalad(recipePath);
+
+            Console.WriteLine($"Салат: {salad.Title}");
+            Console.WriteLine($"Общий вес: {salad.GetTotalWeight():F0} г | Общая калорийность: {salad.GetTotalCalories():F1} ккал\n");
+
+            Console.WriteLine("Овощи, отсортированные по калорийности:");
+            foreach (Vegetable veg in salad.GetSortedVegetables(IngredientSortCriterion.Calories))
+            {
+                Console.WriteLine($"  - {veg}");
+            }
+
+            double minKcal = 10.0;
+            double maxKcal = 25.0;
+            Console.WriteLine($"\nОвощи в диапазоне калорийности [{minKcal:F1} .. {maxKcal:F1}] ккал:");
+            foreach (Vegetable veg in salad.FindVegetablesByCaloriesRange(minKcal, maxKcal))
+            {
+                Console.WriteLine($"  - {veg}");
+            }
+        }
+
+        private static Salad BuildSampleSalad(string recipePath)
+        {
+            var builder = new SaladBuilder("Лёгкий овощной салат с фетой");
+
+            if (File.Exists(recipePath))
+            {
+                return builder.LoadFromFile(recipePath).Build();
+            }
+
+            return builder
+                .Add(new LeafyVegetable("Салат айсберг", 80, 14))
+                .Add(new FruitVegetable("Томаты черри", 120, 18, "половинки"))
+                .Add(new FruitVegetable("Огурец", 100, 15, "полукольца"))
+                .Add(new RootVegetable("Морковь", 60, 35, "соломка"))
+                .Add(new CheeseIngredient("Фета", 50, 264, "рассольный"))
+                .Add(new DressingIngredient("Оливковое масло", 15, 884, 0.9))
+                .Build();
         }
     }
 }

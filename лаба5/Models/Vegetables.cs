@@ -47,7 +47,12 @@ namespace ChefSaladBuilder.Models
     {
         public bool IsPeeled { get; }
 
-        public RootVegetable(string name, double weightGrams, double caloriesPer100Grams, string cutStyle = "соломка", bool isPeeled = true)
+        public RootVegetable(
+            string name,
+            double weightGrams,
+            double caloriesPer100Grams,
+            string cutStyle = "соломка",
+            bool isPeeled = true)
             : base(name, weightGrams, caloriesPer100Grams, cutStyle)
         {
             IsPeeled = isPeeled;
