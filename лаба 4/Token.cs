@@ -12,7 +12,7 @@ namespace TextTokenizer
         public string Value { get; set; }
 
         [XmlIgnore]
-        public int LineNumber { get; set }
+        public int LineNumber { get; set; }
         public Token() { }
 
         public Token(string value, int lineNumber=1)

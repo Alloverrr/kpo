@@ -163,5 +163,20 @@ namespace TextTokenizer
                 serializer.Serialize(fs, text);
             }
         }
+
+        // Вывод конкорданса в формате из задания (слово.......частота: строки)
+        public static void PrintConcordance(SortedDictionary<string, ConcordanceEntry> concordance, int width = 34)
+        {
+            foreach (var pair in concordance)
+            {
+                string word = pair.Key;
+                ConcordanceEntry entry = pair.Value;
+                int dotsCount = Math.Max(1, width - word.Length);
+                string dots = new string('.', dotsCount);
+                string lines = string.Join(" ", entry.LineNumbers);
+
+                Console.WriteLine($"{word}{dots}{entry.Frequency}: {lines}");
+            }
+        }
     }
 }

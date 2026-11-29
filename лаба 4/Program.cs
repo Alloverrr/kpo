@@ -29,7 +29,9 @@ namespace TextTokenizer
             Console.WriteLine();
 
             Console.WriteLine("=== 5. Замена слов длины 4 во 2-м предложении ===");
-            Console.WriteLine(TextProcessor.ReplaceWordsInSentence(myText, 1, 4, "[REPLACED]").Sentences[1]);
+            var replaced = TextProcessor.ReplaceWordsInSentence(myText, 1, 4, "[REPLACED]");
+            if (replaced.Sentences.Count > 1)
+                Console.WriteLine(replaced.Sentences[1]);
             Console.WriteLine();
 
             Console.WriteLine("=== 6. Удаление стоп-слов ===");
@@ -39,6 +41,11 @@ namespace TextTokenizer
             Console.WriteLine("=== 7. Экспорт в XML ===");
             TextProcessor.ExportToXml(myText, "output.xml");
             Console.WriteLine("Экспорт завершен!");
+            Console.WriteLine();
+
+            Console.WriteLine("=== 8. Конкорданс ===");
+            var concordance = myText.BuildConcordance();
+            TextProcessor.PrintConcordance(concordance);
 
             Console.ReadKey();
         }
