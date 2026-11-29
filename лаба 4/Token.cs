@@ -11,11 +11,14 @@ namespace TextTokenizer
         [XmlText] // Значение выводится прямо внутрь тега
         public string Value { get; set; }
 
+        [XmlIgnore]
+        public int LineNumber { get; set }
         public Token() { }
 
-        public Token(string value)
+        public Token(string value, int lineNumber=1)
         {
             Value = value;
+            LineNumber = lineNumber;
         }
 
         public override string ToString()
@@ -27,12 +30,12 @@ namespace TextTokenizer
     public class Word : Token
     {
         public Word() : base() { }
-        public Word(string value) : base(value) { }
+        public Word(string value, int lineNumber = 1) : base(value, lineNumber) { }
     }
 
     public class Punctuation : Token
     {
         public Punctuation() : base() { }
-        public Punctuation(string value) : base(value) { }
+        public Punctuation(string value, int lineNumber = 1) : base(value, lineNumber) { }
     }
 }

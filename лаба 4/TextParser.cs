@@ -23,25 +23,40 @@ namespace TextTokenizer
         public static Text ParseText(string content)
         {
             Text text = new Text();
-            string[] rawSentences = Regex.Split(content, @"(?<=[.!?])\s+");
+            if (string.IsNullOrWhiteSpace(content))
+                return text;
 
-            foreach (string rawSentence in rawSentences)
+            // Разбиваем на предложения с сохранением их позиций в исходном тексте
+            string sentencePattern = @"[^.!?]+[.!?]*";
+            MatchCollection sentenceMatches = Regex.Matches(content, sentencePattern);
+
+            foreach (Match sentenceMatch in sentenceMatches)
             {
-                if (string.IsNullOrWhiteSpace(rawSentence)) continue;
+                string rawSentence = sentenceMatch.Value;
+                if (string.IsNullOrWhiteSpace(rawSentence))
+                    continue;
 
                 Sentence sentence = new Sentence();
-                string pattern = @"([А-Яа-яA-Za-z0-9]+)|([^\sА-Яа-яA-Za-z0-9])";
-                MatchCollection matches = Regex.Matches(rawSentence, pattern);
+                string tokenPattern = @"([А-Яа-яЁёA-Za-z0-9]+)|([^\sА-Яа-яЁёA-Za-z0-9])";
+                MatchCollection tokenMatches = Regex.Matches(rawSentence, tokenPattern);
 
-                foreach (Match match in matches)
+                foreach (Match tokenMatch in tokenMatches)
                 {
-                    if (match.Groups[1].Success)
+                    int absoluteIndex = sentenceMatch.Index + tokenMatch.Index;
+                    int lineNumber = 1;
+                    for (int i = 0; i < absoluteIndex; i++)
                     {
-                        sentence.AddToken(new Word(match.Value));
+                        if (content[i] == '\n')
+                            lineNumber++;
                     }
-                    else if (match.Groups[2].Success)
+
+                    if (tokenMatch.Groups[1].Success)
                     {
-                        sentence.AddToken(new Punctuation(match.Value));
+                        sentence.AddToken(new Word(tokenMatch.Value, lineNumber));
+                    }
+                    else if (tokenMatch.Groups[2].Success)
+                    {
+                        sentence.AddToken(new Punctuation(tokenMatch.Value, lineNumber));
                     }
                 }
 
