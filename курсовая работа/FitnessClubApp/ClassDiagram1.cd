@@ -1,0 +1,138 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1">
+  <Class Name="FitnessClubApp.Storage.AppSettings">
+    <Position X="15.75" Y="5.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAgIAAAAACAAAAACAAAAAAAAAAAAAAAAAAAABAAAA=</HashCode>
+      <FileName>Storage\AppSettings.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Storage.ClubState">
+    <Position X="17.5" Y="4.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAEAACAAAAAgAAAAAiAAAAABAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Storage\ClubState.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Storage.JsonFileStore">
+    <Position X="12" Y="5.5" Width="1.5" />
+    <NestedTypes>
+      <Class Name="FitnessClubApp.Storage.JsonFileStore.FlatClubFileDto" Collapsed="true">
+        <TypeIdentifier>
+          <NewMemberFileName>Storage\JsonFileStore.cs</NewMemberFileName>
+        </TypeIdentifier>
+      </Class>
+      <Class Name="FitnessClubApp.Storage.JsonFileStore.FlatUserDto" Collapsed="true">
+        <TypeIdentifier>
+          <NewMemberFileName>Storage\JsonFileStore.cs</NewMemberFileName>
+        </TypeIdentifier>
+      </Class>
+    </NestedTypes>
+    <TypeIdentifier>
+      <HashCode>AAAAgIAQAAAAAAAAAAACAAAAAAAAAAAAAAQAAAAAAAA=</HashCode>
+      <FileName>Storage\JsonFileStore.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Services.AttendanceService">
+    <Position X="13.75" Y="3" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAEAAAAAACAAAAAAAAAAEEAAAAAAAAAA=</HashCode>
+      <FileName>Services\AttendanceService.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Services.AuthService">
+    <Position X="0.75" Y="3.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAIAAgAAAAAAACAIAAAAAAAAAAAARAAAAAAA=</HashCode>
+      <FileName>Services\AuthService.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Property Name="CurrentUser" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="FitnessClubApp.Services.ReportService">
+    <Position X="15.75" Y="3" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAEAAAAAACAAAAAgAAAAAAAAAABAAAAA=</HashCode>
+      <FileName>Services\ReportService.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Services.ScheduleService">
+    <Position X="13.75" Y="5.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAhAAAAEAgAAAACBAIAAAAAAAAAAIAAAAAAAA=</HashCode>
+      <FileName>Services\ScheduleService.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Services.ShopService">
+    <Position X="12" Y="3" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAEAAEAAQAAACAAAAAAEAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Services\ShopService.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Models.Admin">
+    <Position X="1.25" Y="6.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Models\Admin.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Models.Booking">
+    <Position X="8" Y="4" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAAEQAAAEAAAgAAAAAAIAAAAAAAgEAAAAAAAAAA=</HashCode>
+      <FileName>Models\Booking.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Models.Client">
+    <Position X="3.5" Y="6.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Models\Client.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Models.Membership">
+    <Position X="9.75" Y="1.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>EQACAAAEAAAAAEAAkAAAAAAiAAAAAAAAAAAAAEAAAAI=</HashCode>
+      <FileName>Models\Membership.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Models.Order">
+    <Position X="9.75" Y="6.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>EAACgAAAAAAQAgAAgCAAAAAAAAAAAQAAAAAAgAAAIAA=</HashCode>
+      <FileName>Models\Order.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Models.Product">
+    <Position X="8" Y="1.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAAAAQAAAAIIAAAAAIQAAAAAAAAAAQAAAAAAAAA=</HashCode>
+      <FileName>Models\Product.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Models.User">
+    <Position X="3.5" Y="3.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAAAAAAAAIAAEAAAAAAAAAAAAAACAAAQIIAAAAA=</HashCode>
+      <FileName>Models\User.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Models.Trainer">
+    <Position X="5.75" Y="6.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAEA=</HashCode>
+      <FileName>Models\Trainer.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="FitnessClubApp.Models.TrainingSession">
+    <Position X="8" Y="7" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAAAAAAAAEAAACAABAAAoAAQAAAAAAAAAAAAiAA=</HashCode>
+      <FileName>Models\TrainingSession.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

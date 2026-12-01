@@ -4,7 +4,6 @@ namespace FitnessClubApp.Storage;
 
 public class AppSettings
 {
-    public string DataFilePath { get; set; } = "club_data.json";
     public string LastLogin { get; set; } = string.Empty;
     public bool AutoSaveOnExit { get; set; } = true;
 
