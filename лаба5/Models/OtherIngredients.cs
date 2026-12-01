@@ -20,7 +20,6 @@ namespace ChefSaladBuilder.Models
 
     public sealed class DressingIngredient : SaladIngredient
     {
-        // Например, лёгкий коэффициент впитывания/потерь на стенках миски
         public double AbsorptionFactor { get; }
 
         public DressingIngredient(string name, double weightGrams, double caloriesPer100Grams, double absorptionFactor = 0.9)

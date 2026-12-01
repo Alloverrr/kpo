@@ -26,7 +26,6 @@ namespace TextTokenizer
             if (string.IsNullOrWhiteSpace(content))
                 return text;
 
-            // Разбиваем на предложения с сохранением их позиций в исходном тексте
             string sentencePattern = @"[^.!?]+[.!?]*";
             MatchCollection sentenceMatches = Regex.Matches(content, sentencePattern);
 

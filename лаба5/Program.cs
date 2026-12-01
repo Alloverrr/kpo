@@ -14,21 +14,35 @@ namespace ChefSaladBuilder
             string recipePath = Path.Combine(AppContext.BaseDirectory, "salad_recipe.txt");
             Salad salad = BuildSampleSalad(recipePath);
 
-            Console.WriteLine($"Салат: {salad.Title}");
-            Console.WriteLine($"Общий вес: {salad.GetTotalWeight():F0} г | Общая калорийность: {salad.GetTotalCalories():F1} ккал\n");
+            Console.WriteLine($"=== {salad.Title} ===");
+            Console.WriteLine($"Итого: {salad.GetTotalWeight():F0} г, {salad.GetTotalCalories():F1} ккал\n");
 
-            Console.WriteLine("Овощи, отсортированные по калорийности:");
+            Console.WriteLine("Состав салата:");
+            foreach (SaladIngredient item in salad.Ingredients)
+            {
+                Console.WriteLine($"  * {item}");
+            }
+
+            Console.WriteLine("\nОвощи по возрастанию калорийности:");
             foreach (Vegetable veg in salad.GetSortedVegetables(IngredientSortCriterion.Calories))
             {
-                Console.WriteLine($"  - {veg}");
+                Console.WriteLine($"  * {veg}");
             }
 
             double minKcal = 10.0;
-            double maxKcal = 25.0;
-            Console.WriteLine($"\nОвощи в диапазоне калорийности [{minKcal:F1} .. {maxKcal:F1}] ккал:");
-            foreach (Vegetable veg in salad.FindVegetablesByCaloriesRange(minKcal, maxKcal))
+            double maxKcal = 15.0;
+            Console.WriteLine($"\nОвощи с калорийностью от {minKcal:F1} до {maxKcal:F1} ккал:");
+            var matching = salad.FindVegetablesByCaloriesRange(minKcal, maxKcal);
+            if (matching.Count == 0)
             {
-                Console.WriteLine($"  - {veg}");
+                Console.WriteLine("  (ничего не найдено)");
+            }
+            else
+            {
+                foreach (Vegetable veg in matching)
+                {
+                    Console.WriteLine($"  * {veg}");
+                }
             }
         }
 

@@ -164,7 +164,7 @@ namespace TextTokenizer
             }
         }
 
-        // Вывод конкорданса в формате из задания (слово.......частота: строки)
+        // Вывод конкорданса
         public static void PrintConcordance(SortedDictionary<string, ConcordanceEntry> concordance, int width = 34)
         {
             foreach (var pair in concordance)

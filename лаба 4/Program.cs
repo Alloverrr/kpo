@@ -6,7 +6,6 @@ namespace TextTokenizer
     {
         static void Main(string[] args)
         {
-            // Читаем текст
             Text myText = TextParser.ParseFile("input.txt");
 
             Console.WriteLine("=== 1. Сортировка по количеству слов ===");
