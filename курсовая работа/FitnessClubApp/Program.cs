@@ -13,14 +13,17 @@ namespace FitnessClubApp
 
             var ctx = new AppContext();
 
-            using var loginForm = new LoginForm(ctx);
-            if (loginForm.ShowDialog() == DialogResult.OK && ctx.Auth.CurrentUser != null)
+            while (true)
             {
-                MessageBox.Show(
-                    $"¬ход выполнен: {ctx.Auth.CurrentUser.FullName} ({ctx.Auth.CurrentUser.Role})",
-                    "”спешно",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                using var loginForm = new LoginForm(ctx);
+                if (loginForm.ShowDialog() != DialogResult.OK || ctx.Auth.CurrentUser == null)
+                    break;
+
+                using var mainForm = new MainForm(ctx);
+                mainForm.ShowDialog();
+
+                if (!mainForm.LogoutRequested)
+                    break;
             }
 
             if (ctx.Settings.AutoSaveOnExit)
