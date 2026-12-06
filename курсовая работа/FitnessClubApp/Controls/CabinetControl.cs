@@ -60,9 +60,9 @@ namespace FitnessClubApp.Controls
             var history = _ctx.Attendance.GetHistoryForClient(client.Id);
 
             string memText = memberships.Count == 0
-                ? "  Нет абонементов"
-                : string.Join(Environment.NewLine, memberships.Select(m =>
-                    $"  • {m.Title} ({m.Status}) — до {m.EndDate:dd.MM.yyyy}, занятий: {m.RemainingSessions}"));
+             ? "  Нет абонементов"
+             : string.Join(Environment.NewLine, memberships.Select(m =>
+             $"  • {m.Title} ({UiFormatter.FormatMembershipStatus(m.Status)}) — до {m.EndDate:dd.MM.yyyy}, занятий: {m.RemainingSessions}"));
 
             string ordText = orders.Count == 0
                 ? "  Нет заказов"
@@ -75,7 +75,7 @@ namespace FitnessClubApp.Controls
                 {
                     var sess = _ctx.State.Sessions.FirstOrDefault(s => s.Id == b.SessionId);
                     string title = sess != null ? $"{sess.Title} ({sess.StartTime:dd.MM HH:mm})" : b.SessionId.ToString();
-                    return $"  • {title} — {b.Status}";
+                    return $"  • {title} — {UiFormatter.FormatBookingStatus(b.Status)}";
                 }));
 
             rtbCabinet.Text =

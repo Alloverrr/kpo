@@ -88,7 +88,7 @@ namespace FitnessClubApp.Controls
             foreach (Product p in _ctx.State.Catalog)
             {
                 string stockInfo = p.Type == ProductType.Goods ? $" (остаток: {p.StockQuantity})" : string.Empty;
-                lstProducts.Items.Add($"{p.Name} [{p.Type}] — {p.Price} руб.{stockInfo}");
+                lstProducts.Items.Add($"{p.Name} lstProducts.Items.Add($\"{{p.Name}} [{{UiFormatter.FormatProductType(p.Type)}}] — {{p.Price}} руб.{{stockInfo}}\"); — {p.Price} руб.{stockInfo}");
             }
         }
 

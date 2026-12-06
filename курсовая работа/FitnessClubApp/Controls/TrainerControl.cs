@@ -13,6 +13,7 @@ namespace FitnessClubApp.Controls
         private ListBox lstTrainerSessions = null!;
         private ListBox lstSessionBookings = null!;
         private Button btnMarkAttended = null!;
+        private Button btnMarkMissed = null!;
 
         public event Action? DataChanged;
 
@@ -41,6 +42,7 @@ namespace FitnessClubApp.Controls
             var lblSessions = new Label
             {
                 Text = "Мои занятия:",
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                 AutoSize = true,
                 Margin = new Padding(0, 0, 0, 6)
             };
@@ -48,6 +50,7 @@ namespace FitnessClubApp.Controls
             var lblBookings = new Label
             {
                 Text = "Записанные клиенты:",
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                 AutoSize = true,
                 Margin = new Padding(8, 0, 0, 6)
             };
@@ -76,15 +79,31 @@ namespace FitnessClubApp.Controls
                 Margin = new Padding(0, 0, 0, 10)
             };
 
+            var buttonsFlow = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                FlowDirection = FlowDirection.LeftToRight
+            };
+
             btnMarkAttended = new Button
             {
-                Text = "Отметить посещение",
-                Size = new Size(200, 36)
+                Text = "Пришёл",
+                Size = new Size(140, 36),
+                Margin = new Padding(0, 0, 10, 0)
             };
-            btnMarkAttended.Click += BtnMarkAttended_Click;
+            btnMarkAttended.Click += (_, _) => SetAttendance(true);
 
+            btnMarkMissed = new Button
+            {
+                Text = "Не пришёл",
+                Size = new Size(140, 36)
+            };
+            btnMarkMissed.Click += (_, _) => SetAttendance(false);
+
+            buttonsFlow.Controls.AddRange([btnMarkAttended, btnMarkMissed]);
             rightPanel.Controls.Add(lstSessionBookings, 0, 0);
-            rightPanel.Controls.Add(btnMarkAttended, 0, 1);
+            rightPanel.Controls.Add(buttonsFlow, 0, 1);
 
             grid.Controls.Add(lblSessions, 0, 0);
             grid.Controls.Add(lblBookings, 1, 0);
@@ -103,7 +122,8 @@ namespace FitnessClubApp.Controls
 
             foreach (var s in _ctx.State.Sessions.Where(s => s.TrainerId == user.Id))
             {
-                lstTrainerSessions.Items.Add($"{s.StartTime:dd.MM HH:mm} | {s.Title} ({s.HallName})");
+                int bookedCount = _ctx.State.Bookings.Count(b => b.SessionId == s.Id);
+                lstTrainerSessions.Items.Add($"{s.StartTime:dd.MM HH:mm} | {s.Title} ({s.HallName}) — записей: {bookedCount}");
             }
 
             if (lstTrainerSessions.Items.Count > 0 && lstTrainerSessions.SelectedIndex < 0)
@@ -126,11 +146,11 @@ namespace FitnessClubApp.Controls
             {
                 var client = _ctx.State.Users.FirstOrDefault(u => u.Id == b.ClientId);
                 string clientName = client?.FullName ?? b.ClientId.ToString();
-                lstSessionBookings.Items.Add($"{clientName} — {b.Status}");
+                lstSessionBookings.Items.Add($"{clientName} — {UiFormatter.FormatBookingStatus(b.Status)}");
             }
         }
 
-        private void BtnMarkAttended_Click(object? sender, EventArgs e)
+        private void SetAttendance(bool attended)
         {
             if (_ctx.Auth.CurrentUser is not { Role: UserRole.Trainer } user ||
                 lstTrainerSessions.SelectedIndex < 0 ||
@@ -144,7 +164,7 @@ namespace FitnessClubApp.Controls
 
             try
             {
-                _ctx.Attendance.MarkAttendance(booking, true);
+                _ctx.Attendance.MarkAttendance(booking, attended);
                 RefreshBookings();
                 DataChanged?.Invoke();
             }

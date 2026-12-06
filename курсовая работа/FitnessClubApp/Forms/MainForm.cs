@@ -150,7 +150,7 @@ namespace FitnessClubApp.Forms
         {
             var user = _ctx.Auth.CurrentUser;
             lblUserInfo.Text = user != null
-                ? $"{user.FullName}  |  Роль: {user.Role}"
+                ? $"{user.FullName}  |  Роль: {UiFormatter.FormatUserRole(user.Role)}"
                 : "Гость";
         }
     }
