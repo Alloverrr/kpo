@@ -84,6 +84,7 @@ namespace FitnessClubApp.Forms
             topPanel.Controls.AddRange([lblUserInfo, btnSave, btnLogout]);
 
             tabMain = new TabControl { Dock = DockStyle.Fill };
+            tabMain.SelectedIndexChanged += (_, _) => RefreshActiveTab();
             Controls.AddRange([tabMain, topPanel]);
         }
 
@@ -107,10 +108,10 @@ namespace FitnessClubApp.Forms
             var user = _ctx.Auth.CurrentUser;
             if (user != null)
             {
-            AddTab("Расписание", _scheduleControl);
+                AddTab("Расписание", _scheduleControl);
 
-            switch (user.Role)
-        {
+                switch (user.Role)
+                {
                     case UserRole.Client:
                         AddTab("Магазин", _shopControl);
                         AddTab("Личный кабинет", _cabinetControl);
@@ -123,17 +124,30 @@ namespace FitnessClubApp.Forms
                         break;
                 }
             }
-            }
-
-        private void AddTab(string title, Control content)
+        }
+        private void RefreshActiveTab()
+        {
+            if (tabMain.SelectedTab?.Controls.Count > 0)
             {
+                switch (tabMain.SelectedTab.Controls[0])
+                {
+                    case ScheduleControl s: s.RefreshData(); break;
+                    case ShopControl sh: sh.RefreshData(); break;
+                    case CabinetControl c: c.RefreshData(); break;
+                    case TrainerControl t: t.RefreshData(); break;
+                    case AdminReportControl a: a.RefreshData(); break;
+                }
+            }
+        }
+        private void AddTab(string title, Control content)
+        {
             var page = new TabPage(title);
             page.Controls.Add(content);
             tabMain.TabPages.Add(page);
-            }
+        }
 
         private void BindUserHeader()
-            {
+        {
             var user = _ctx.Auth.CurrentUser;
             lblUserInfo.Text = user != null
                 ? $"{user.FullName}  |  Роль: {user.Role}"
