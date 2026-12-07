@@ -40,6 +40,9 @@ public class ScheduleService
         ArgumentNullException.ThrowIfNull(s);
         _auth.EnsureRole(UserRole.Client, UserRole.Admin);
 
+        if (s.StartTime <= DateTime.Now)
+            throw new InvalidOperationException("Нельзя записаться на уже прошедшую или начавшуюся тренировку.");
+
         if (GetFreeSpots(s) <= 0)
             throw new InvalidOperationException("Свободных мест на тренировку нет.");
 
@@ -73,6 +76,11 @@ public class ScheduleService
         _auth.EnsureRole(UserRole.Client, UserRole.Admin);
 
         if (b.Status != BookingStatus.Booked) return;
+
+        var session = _state.Sessions.FirstOrDefault(s => s.Id == b.SessionId);
+        if (session != null && session.StartTime <= DateTime.Now)
+            throw new InvalidOperationException("Нельзя отменить уже прошедшую или начавшуюся тренировку.");
+
         b.Cancel();
 
         if (b.MembershipId.HasValue)

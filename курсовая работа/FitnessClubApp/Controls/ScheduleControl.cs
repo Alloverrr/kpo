@@ -12,6 +12,9 @@ namespace FitnessClubApp.Controls
     {
         private readonly AppContext _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
 
+        private TextBox _txtSearch = null!;
+        private CheckBox _chkShowPast = null!;
+        private CheckBox _chkOnlyFree = null!;
         private DataGridView _gridSessions = null!;
         private Button _btnBook = null!;
         private Button _btnCancelBooking = null!;
@@ -32,15 +35,66 @@ namespace FitnessClubApp.Controls
 
         private void BuildUi()
         {
-            var layout = new TableLayoutPanel
+            var rootLayout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                Padding = new Padding(14)
+            };
+            rootLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            var filterBar = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                WrapContents = true,
+                Margin = new Padding(0, 0, 0, 10)
+            };
+
+            var lblSearch = new Label
+            {
+                Text = "Поиск (тренировка / тренер):",
+                AutoSize = true,
+                Margin = new Padding(0, 6, 6, 0)
+            };
+
+            _txtSearch = new TextBox
+            {
+                Width = 210,
+                Font = new Font("Segoe UI", 9.5F),
+                Margin = new Padding(0, 2, 16, 0)
+            };
+            _txtSearch.TextChanged += (_, _) => RefreshData();
+
+            _chkOnlyFree = new CheckBox
+            {
+                Text = "Только со свободными местами",
+                AutoSize = true,
+                Margin = new Padding(0, 5, 16, 0)
+            };
+            _chkOnlyFree.CheckedChanged += (_, _) => RefreshData();
+
+            _chkShowPast = new CheckBox
+            {
+                Text = "Показывать прошедшие",
+                AutoSize = true,
+                Checked = false,
+                Margin = new Padding(0, 5, 0, 0)
+            };
+            _chkShowPast.CheckedChanged += (_, _) => RefreshData();
+
+            filterBar.Controls.AddRange([lblSearch, _txtSearch, _chkOnlyFree, _chkShowPast]);
+
+            var contentLayout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
-                RowCount = 1,
-                Padding = new Padding(14)
+                RowCount = 1
             };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 76F));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24F));
+            contentLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 75F));
+            contentLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
 
             _gridSessions = new DataGridView
             {
@@ -56,12 +110,13 @@ namespace FitnessClubApp.Controls
                 Font = new Font("Segoe UI", 9.5F)
             };
             _gridSessions.Columns.AddRange(
-                new DataGridViewTextBoxColumn { HeaderText = "Дата и время", FillWeight = 22 },
-                new DataGridViewTextBoxColumn { HeaderText = "Тренировка", FillWeight = 28 },
+                new DataGridViewTextBoxColumn { HeaderText = "Дата и время", FillWeight = 20 },
+                new DataGridViewTextBoxColumn { HeaderText = "Тренировка", FillWeight = 26 },
                 new DataGridViewTextBoxColumn { HeaderText = "Тренер", FillWeight = 20 },
                 new DataGridViewTextBoxColumn { HeaderText = "Зал", FillWeight = 14 },
-                new DataGridViewTextBoxColumn { HeaderText = "Свободно мест", FillWeight = 16 }
+                new DataGridViewTextBoxColumn { HeaderText = "Места", FillWeight = 20 }
             );
+            _gridSessions.SelectionChanged += (_, _) => UpdateActionButtonsState();
 
             var actionsPanel = new FlowLayoutPanel
             {
@@ -74,7 +129,7 @@ namespace FitnessClubApp.Controls
             _btnBook = new Button
             {
                 Text = "Записаться",
-                Size = new Size(195, 36),
+                Size = new Size(200, 36),
                 Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                 Margin = new Padding(0, 0, 0, 10)
             };
@@ -83,7 +138,7 @@ namespace FitnessClubApp.Controls
             _btnCancelBooking = new Button
             {
                 Text = "Отменить запись",
-                Size = new Size(195, 36),
+                Size = new Size(200, 36),
                 Font = new Font("Segoe UI", 9.5F),
                 Margin = new Padding(0, 0, 0, 14)
             };
@@ -92,17 +147,21 @@ namespace FitnessClubApp.Controls
             _lblHint = new Label
             {
                 AutoSize = true,
-                MaximumSize = new Size(195, 0),
+                MaximumSize = new Size(200, 0),
                 Font = new Font("Segoe UI", 8.5F),
                 ForeColor = Color.DimGray,
-                Text = "Выберите занятие в таблице, чтобы записаться или отменить активную запись."
+                Text = "Правила списания: занятие списывается при записи. При отмене до начала тренировки оно возвращается на абонемент, при пропуске — сгорает."
             };
 
             actionsPanel.Controls.AddRange([_btnBook, _btnCancelBooking, _lblHint]);
 
-            layout.Controls.Add(_gridSessions, 0, 0);
-            layout.Controls.Add(actionsPanel, 1, 0);
-            Controls.Add(layout);
+            contentLayout.Controls.Add(_gridSessions, 0, 0);
+            contentLayout.Controls.Add(actionsPanel, 1, 0);
+
+            rootLayout.Controls.Add(filterBar, 0, 0);
+            rootLayout.Controls.Add(contentLayout, 0, 1);
+
+            Controls.Add(rootLayout);
         }
 
         private void ApplyRolePermissions()
@@ -118,27 +177,84 @@ namespace FitnessClubApp.Controls
             if (_gridSessions == null) return;
 
             _gridSessions.Rows.Clear();
-            _visibleSessions = [.. _ctx.State.Sessions.OrderBy(s => s.StartTime)];
+
+            string query = _txtSearch?.Text.Trim() ?? string.Empty;
+            bool showPast = _chkShowPast?.Checked ?? false;
+            bool onlyFree = _chkOnlyFree?.Checked ?? false;
+            DateTime now = DateTime.Now;
+
+            IEnumerable<TrainingSession> sessions = _ctx.State.Sessions
+                .OrderBy(s => s.StartTime);
+
+            if (!showPast)
+            {
+                sessions = sessions.Where(s => s.StartTime > now);
+            }
+
+            if (onlyFree)
+            {
+                sessions = sessions.Where(s => _ctx.Schedule.GetFreeSpots(s) > 0);
+            }
+
+            if (!string.IsNullOrEmpty(query))
+            {
+                sessions = sessions.Where(s =>
+                {
+                    string trainerName = GetTrainerName(s.TrainerId);
+                    return s.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+                        || trainerName.Contains(query, StringComparison.OrdinalIgnoreCase)
+                        || s.HallName.Contains(query, StringComparison.OrdinalIgnoreCase);
+                });
+            }
+
+            _visibleSessions = [.. sessions];
 
             foreach (var session in _visibleSessions)
             {
+                bool isPast = session.StartTime <= now;
                 int free = _ctx.Schedule.GetFreeSpots(session);
-                string trainerName = _ctx.State.Users
-                    .FirstOrDefault(u => u.Id == session.TrainerId)?.FullName ?? "Не назначен";
+                string trainerName = GetTrainerName(session.TrainerId);
+                string spotsText = isPast
+                    ? "Завершено"
+                    : $"Свободно {free} из {session.MaxParticipants}";
 
                 int rowIndex = _gridSessions.Rows.Add(
                     session.StartTime.ToString("dd.MM.yyyy HH:mm"),
                     session.Title,
                     trainerName,
                     session.HallName,
-                    $"{free} из {session.MaxParticipants}");
+                    spotsText);
 
-                if (free == 0)
+                if (isPast || free == 0)
                 {
                     _gridSessions.Rows[rowIndex].DefaultCellStyle.ForeColor = Color.Gray;
                 }
             }
+
+            UpdateActionButtonsState();
         }
+
+        private void UpdateActionButtonsState()
+        {
+            if (_btnBook == null || _btnCancelBooking == null) return;
+
+            var session = GetSelectedSession();
+            if (session == null)
+            {
+                _btnBook.Enabled = false;
+                _btnCancelBooking.Enabled = false;
+                return;
+            }
+
+            bool isPast = session.StartTime <= DateTime.Now;
+            int free = _ctx.Schedule.GetFreeSpots(session);
+
+            _btnBook.Enabled = !isPast && free > 0;
+            _btnCancelBooking.Enabled = !isPast;
+        }
+
+        private string GetTrainerName(Guid trainerId) =>
+            _ctx.State.Users.FirstOrDefault(u => u.Id == trainerId)?.FullName ?? "Не назначен";
 
         private Client? GetCurrentClient() =>
             _ctx.Auth.CurrentUser is { } user
@@ -155,17 +271,19 @@ namespace FitnessClubApp.Controls
         private void BtnBook_Click(object? sender, EventArgs e)
         {
             if (GetCurrentClient() is not { } client) return;
-            if (GetSelectedSession() is not { } session)
+            if (GetSelectedSession() is not { } session) return;
+
+            if (session.StartTime <= DateTime.Now)
             {
-                MessageBox.Show("Выберите тренировку в списке.", "Расписание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Нельзя записаться на уже прошедшую тренировку.", "Расписание",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             try
             {
                 _ctx.Schedule.BookSession(client, session);
-                MessageBox.Show("Вы записаны на тренировку.", "Расписание",
+                MessageBox.Show("Вы записаны на тренировку. Занятие списано с активного абонемента.", "Расписание",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 RefreshData();
                 DataChanged?.Invoke();
@@ -181,10 +299,12 @@ namespace FitnessClubApp.Controls
         private void BtnCancelBooking_Click(object? sender, EventArgs e)
         {
             if (GetCurrentClient() is not { } client) return;
-            if (GetSelectedSession() is not { } session)
+            if (GetSelectedSession() is not { } session) return;
+
+            if (session.StartTime <= DateTime.Now)
             {
-                MessageBox.Show("Выберите тренировку в списке.", "Расписание",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Нельзя отменить уже прошедшую тренировку.", "Расписание",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -203,7 +323,7 @@ namespace FitnessClubApp.Controls
             try
             {
                 _ctx.Schedule.CancelBooking(booking);
-                MessageBox.Show("Запись отменена.", "Расписание",
+                MessageBox.Show("Запись отменена, занятие возвращено на абонемент.", "Расписание",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 RefreshData();
                 DataChanged?.Invoke();
