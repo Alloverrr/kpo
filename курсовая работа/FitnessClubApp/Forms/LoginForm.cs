@@ -9,28 +9,29 @@ namespace FitnessClubApp.Forms
     {
         private readonly AppContext _ctx;
 
-        private TextBox txtLogin = null!;
-        private TextBox txtPassword = null!;
-        private CheckBox chkShowPassword = null!;
-        private Label lblError = null!;
-        private Button btnLogin = null!;
+        private TextBox _txtLogin = null!;
+        private TextBox _txtPassword = null!;
+        private CheckBox _chkShowPassword = null!;
+        private Label _lblError = null!;
+        private Button _btnLogin = null!;
+        private Button _btnRegister = null!;
 
         public LoginForm(AppContext ctx)
         {
-            _ctx = ctx;
+            _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
             InitializeComponent();
             BuildUi();
 
             if (!string.IsNullOrWhiteSpace(_ctx.Settings.LastLogin))
             {
-                txtLogin.Text = _ctx.Settings.LastLogin;
+                _txtLogin.Text = _ctx.Settings.LastLogin;
             }
         }
 
         private void BuildUi()
         {
             Text = "Фитнес-клуб — Вход";
-            Size = new Size(400, 290);
+            Size = new Size(400, 315);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -50,7 +51,7 @@ namespace FitnessClubApp.Forms
                 AutoSize = true
             };
 
-            txtLogin = new TextBox
+            _txtLogin = new TextBox
             {
                 Location = new Point(28, 82),
                 Width = 330
@@ -63,74 +64,107 @@ namespace FitnessClubApp.Forms
                 AutoSize = true
             };
 
-            txtPassword = new TextBox
+            _txtPassword = new TextBox
             {
                 Location = new Point(28, 140),
                 Width = 330,
                 UseSystemPasswordChar = true
             };
 
-            chkShowPassword = new CheckBox
+            _chkShowPassword = new CheckBox
             {
                 Text = "Показать пароль",
                 Location = new Point(28, 168),
                 AutoSize = true
             };
-            chkShowPassword.CheckedChanged += (_, _) =>
+            _chkShowPassword.CheckedChanged += (_, _) =>
             {
-                txtPassword.UseSystemPasswordChar = !chkShowPassword.Checked;
+                _txtPassword.UseSystemPasswordChar = !_chkShowPassword.Checked;
             };
 
-            lblError = new Label
+            _lblError = new Label
             {
                 ForeColor = Color.Firebrick,
                 Location = new Point(28, 194),
                 Size = new Size(330, 20)
             };
 
-            btnLogin = new Button
+            _btnLogin = new Button
             {
                 Text = "Войти",
-                Location = new Point(28, 218),
-                Size = new Size(330, 30)
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                Location = new Point(28, 222),
+                Size = new Size(160, 34)
             };
-            btnLogin.Click += BtnLogin_Click;
+            _btnLogin.Click += BtnLogin_Click;
 
-            AcceptButton = btnLogin;
+            _btnRegister = new Button
+            {
+                Text = "Регистрация",
+                Location = new Point(198, 222),
+                Size = new Size(160, 34)
+            };
+            _btnRegister.Click += BtnRegister_Click;
+
+            AcceptButton = _btnLogin;
 
             Controls.AddRange(new Control[]
             {
-                lblTitle, lblLogin, txtLogin,
-                lblPass, txtPassword, chkShowPassword,
-                lblError, btnLogin
+                lblTitle, lblLogin, _txtLogin,
+                lblPass, _txtPassword, _chkShowPassword,
+                _lblError, _btnLogin, _btnRegister
             });
         }
 
         private void BtnLogin_Click(object? sender, EventArgs e)
         {
-            lblError.Text = string.Empty;
+            _lblError.Text = string.Empty;
 
-            string login = txtLogin.Text.Trim();
-            string password = txtPassword.Text;
+            string login = _txtLogin.Text.Trim();
+            string password = _txtPassword.Text;
 
             if (string.IsNullOrEmpty(login) || string.IsNullOrEmpty(password))
             {
-                lblError.Text = "Введите логин и пароль.";
+                _lblError.Text = "Введите логин и пароль.";
                 return;
             }
 
             var user = _ctx.Auth.Login(login, password);
             if (user == null)
             {
-                lblError.Text = "Неверный логин или пароль.";
+                _lblError.Text = "Неверный логин или пароль.";
                 return;
             }
 
-            _ctx.Settings.LastLogin = login;
-            _ctx.Settings.Save();
-
+            SaveLastLogin(login);
             DialogResult = DialogResult.OK;
             Close();
+        }
+
+        private void BtnRegister_Click(object? sender, EventArgs e)
+        {
+            _lblError.Text = string.Empty;
+
+            using var registerForm = new RegisterForm(_ctx);
+            if (registerForm.ShowDialog(this) == DialogResult.OK && _ctx.Auth.CurrentUser != null)
+            {
+                SaveLastLogin(_ctx.Auth.CurrentUser.Login);
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+        }
+
+        private void SaveLastLogin(string login)
+        {
+            try
+            {
+                _ctx.Settings.LastLogin = login;
+                _ctx.Settings.Save();
+            }
+            catch (Exception ex)
+            {
+                _ctx.Logger.Error(nameof(SaveLastLogin), ex);
+            }
         }
     }
 }
