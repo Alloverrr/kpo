@@ -16,7 +16,7 @@ namespace FitnessClubApp
         public ShopService Shop { get; }
         public AttendanceService Attendance { get; }
         public ReportService Report { get; }
-
+        public FileLogger Logger { get; } = new("logs.txt");
         public AppContext()
         {
             string dataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "club_data.json");

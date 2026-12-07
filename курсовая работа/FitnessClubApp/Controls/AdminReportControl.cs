@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows.Forms;
 using FitnessClubApp.Enums;
 using FitnessClubApp.Models;
+using FitnessClubApp.Services;
 
 namespace FitnessClubApp.Controls
 {
@@ -129,7 +130,7 @@ namespace FitnessClubApp.Controls
             ]);
             cmbProdType.SelectedIndex = 0;
 
-            numProdPrice = new NumericUpDown { Width = 140, Minimum = 1, Maximum = 100000, Value = 50, DecimalPlaces = 2 };
+            numProdPrice = new NumericUpDown { Width = 140, Minimum = 0, Maximum = 100000, Value = 50, DecimalPlaces = 2 };
             numProdStock = new NumericUpDown { Width = 140, Minimum = 0, Maximum = 10000, Value = 20 };
             numProdSessions = new NumericUpDown { Width = 140, Minimum = 0, Maximum = 365, Value = 8 };
             numProdDays = new NumericUpDown { Width = 140, Minimum = 0, Maximum = 365, Value = 30 };
@@ -298,6 +299,7 @@ namespace FitnessClubApp.Controls
             }
             catch (Exception ex)
             {
+                _ctx.Logger.Error(nameof(BtnAddProduct_Click), ex);
                 MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
@@ -323,21 +325,37 @@ namespace FitnessClubApp.Controls
                 MaxParticipants = (int)numSessionMax.Value
             };
 
-            _ctx.State.Sessions.Add(session);
-            txtSessionTitle.Clear();
-            RefreshData();
-            DataChanged?.Invoke();
+            try
+            {
+                _ctx.Schedule.AddSession(session);
+                txtSessionTitle.Clear();
+                RefreshData();
+                DataChanged?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                _ctx.Logger.Error(nameof(BtnAddSession_Click), ex);
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void BtnDeleteSession_Click(object? sender, EventArgs e)
         {
             if (lstAdminSessions.SelectedIndex < 0) return;
 
-            var session = _ctx.State.Sessions[lstAdminSessions.SelectedIndex];
-            _ctx.State.Sessions.Remove(session);
-            _ctx.State.Bookings.RemoveAll(b => b.SessionId == session.Id);
-            RefreshData();
-            DataChanged?.Invoke();
+            try
+            {
+                var session = _ctx.State.Sessions[lstAdminSessions.SelectedIndex];
+                _ctx.State.Sessions.Remove(session);
+                _ctx.State.Bookings.RemoveAll(b => b.SessionId == session.Id);
+                RefreshData();
+                DataChanged?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                _ctx.Logger.Error(nameof(BtnDeleteSession_Click), ex);
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private sealed record TrainerItem(Guid Id, string Name)

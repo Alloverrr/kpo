@@ -30,12 +30,12 @@
         {
             SuspendLayout();
             // 
-            // Form1
+            // LoginForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(832, 453);
-            Name = "Form1";
+            ClientSize = new Size(958, 570);
+            Name = "LoginForm";
             Text = "Form1";
             ResumeLayout(false);
         }

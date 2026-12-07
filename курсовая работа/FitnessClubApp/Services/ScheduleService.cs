@@ -11,22 +11,24 @@ public class ScheduleService
 
     public ScheduleService(ClubState state, AuthService auth)
     {
-        _state = state;
-        _auth = auth;
+        _state = state ?? throw new ArgumentNullException(nameof(state));
+        _auth = auth ?? throw new ArgumentNullException(nameof(auth));
     }
 
     public void AddSession(TrainingSession s)
     {
+        ArgumentNullException.ThrowIfNull(s);
         _auth.EnsureRole(UserRole.Admin);
 
-        if (s.MaxParticipants <= 0)
-            throw new InvalidOperationException("Вместимость зала должна быть больше 0.");
+        ValidateSession(s);
 
         _state.Sessions.Add(s);
     }
 
     public int GetFreeSpots(TrainingSession s)
     {
+        ArgumentNullException.ThrowIfNull(s);
+
         int activeCount = _state.Bookings.Count(b =>
             b.SessionId == s.Id && b.Status != BookingStatus.Cancelled);
         return Math.Max(0, s.MaxParticipants - activeCount);
@@ -34,6 +36,8 @@ public class ScheduleService
 
     public Booking BookSession(Client c, TrainingSession s)
     {
+        ArgumentNullException.ThrowIfNull(c);
+        ArgumentNullException.ThrowIfNull(s);
         _auth.EnsureRole(UserRole.Client, UserRole.Admin);
 
         if (GetFreeSpots(s) <= 0)
@@ -65,6 +69,7 @@ public class ScheduleService
 
     public void CancelBooking(Booking b)
     {
+        ArgumentNullException.ThrowIfNull(b);
         _auth.EnsureRole(UserRole.Client, UserRole.Admin);
 
         if (b.Status != BookingStatus.Booked) return;
@@ -82,4 +87,22 @@ public class ScheduleService
 
     public List<Booking> GetSessionBookings(Guid sessionId) =>
         _state.Bookings.Where(b => b.SessionId == sessionId && b.Status != BookingStatus.Cancelled).ToList();
+
+    private static void ValidateSession(TrainingSession s)
+    {
+        if (string.IsNullOrWhiteSpace(s.Title))
+            throw new ArgumentException("Название тренировки не может быть пустым.", nameof(s));
+
+        if (string.IsNullOrWhiteSpace(s.HallName))
+            throw new ArgumentException("Название зала не может быть пустым.", nameof(s));
+
+        if (s.StartTime < DateTime.Now.AddMinutes(-1))
+            throw new ArgumentException("Дата и время тренировки не могут быть в прошлом.", nameof(s));
+
+        if (s.MaxParticipants <= 0)
+            throw new ArgumentOutOfRangeException(nameof(s.MaxParticipants), "Вместимость зала должна быть больше 0.");
+
+        if (s.DurationMinutes <= 0)
+            throw new ArgumentOutOfRangeException(nameof(s.DurationMinutes), "Длительность тренировки должна быть больше 0.");
+    }
 }
