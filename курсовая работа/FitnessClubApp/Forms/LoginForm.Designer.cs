@@ -34,7 +34,7 @@
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(958, 570);
+            ClientSize = new Size(1005, 633);
             Name = "LoginForm";
             Text = "Form1";
             ResumeLayout(false);

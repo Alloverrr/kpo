@@ -1,6 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
-using System.Linq;
 using System.Windows.Forms;
 using FitnessClubApp.Enums;
 using FitnessClubApp.Models;
@@ -11,9 +11,10 @@ namespace FitnessClubApp.Controls
     {
         private readonly AppContext _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
 
-        private ListBox lstProducts = null!;
-        private NumericUpDown numQty = null!;
-        private Button btnBuy = null!;
+        private DataGridView _gridProducts = null!;
+        private NumericUpDown _numQty = null!;
+        private Button _btnBuy = null!;
+        private List<Product> _visibleProducts = [];
 
         public event Action? DataChanged;
 
@@ -32,79 +33,115 @@ namespace FitnessClubApp.Controls
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
                 RowCount = 1,
-                Padding = new Padding(16)
+                Padding = new Padding(14)
             };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 210F));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 72F));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28F));
 
-            lstProducts = new ListBox
+            _gridProducts = new DataGridView
             {
                 Dock = DockStyle.Fill,
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                MultiSelect = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                RowHeadersVisible = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                BackgroundColor = Color.White,
                 Font = new Font("Segoe UI", 9.5F)
             };
+            _gridProducts.Columns.AddRange(
+                new DataGridViewTextBoxColumn { HeaderText = "Название", FillWeight = 38 },
+                new DataGridViewTextBoxColumn { HeaderText = "Тип", FillWeight = 24 },
+                new DataGridViewTextBoxColumn { HeaderText = "Цена (руб.)", FillWeight = 18 },
+                new DataGridViewTextBoxColumn { HeaderText = "Наличие", FillWeight = 20 }
+            );
 
-            var actionsPanel = new FlowLayoutPanel
+            var sidePanel = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 FlowDirection = FlowDirection.TopDown,
                 WrapContents = false,
-                Padding = new Padding(8, 0, 0, 0)
+                Padding = new Padding(12, 0, 0, 0)
             };
 
             var lblQty = new Label
             {
                 Text = "Количество:",
                 AutoSize = true,
-                Margin = new Padding(0, 0, 0, 4)
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                Margin = new Padding(0, 0, 0, 6)
             };
 
-            numQty = new NumericUpDown
+            _numQty = new NumericUpDown
             {
+                Width = 140,
                 Minimum = 1,
-                Maximum = 50,
+                Maximum = 100,
                 Value = 1,
-                Width = 120,
+                Font = new Font("Segoe UI", 9.5F),
                 Margin = new Padding(0, 0, 0, 14)
             };
 
-            btnBuy = new Button
+            _btnBuy = new Button
             {
                 Text = "Купить",
-                Size = new Size(190, 36)
+                Size = new Size(160, 38),
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold)
             };
-            btnBuy.Click += BtnBuy_Click;
+            _btnBuy.Click += BtnBuy_Click;
 
-            actionsPanel.Controls.AddRange([lblQty, numQty, btnBuy]);
-            layout.Controls.Add(lstProducts, 0, 0);
-            layout.Controls.Add(actionsPanel, 1, 0);
+            sidePanel.Controls.AddRange([lblQty, _numQty, _btnBuy]);
+
+            layout.Controls.Add(_gridProducts, 0, 0);
+            layout.Controls.Add(sidePanel, 1, 0);
+
             Controls.Add(layout);
         }
 
         public void RefreshData()
         {
-            if (lstProducts == null) return;
+            if (_gridProducts == null) return;
 
-            lstProducts.Items.Clear();
-            foreach (Product p in _ctx.State.Catalog)
+            _gridProducts.Rows.Clear();
+            _visibleProducts = [.. _ctx.State.Catalog];
+
+            bool isClient = _ctx.Auth.CurrentUser is Client;
+            _btnBuy.Enabled = isClient;
+
+            foreach (var p in _visibleProducts)
             {
-                string stockInfo = p.Type == ProductType.Goods ? $" (остаток: {p.StockQuantity})" : string.Empty;
-                lstProducts.Items.Add($"{p.Name} lstProducts.Items.Add($\"{{p.Name}} [{{UiFormatter.FormatProductType(p.Type)}}] — {{p.Price}} руб.{{stockInfo}}\"); — {p.Price} руб.{stockInfo}");
+                string availability = p.Type == ProductType.Goods
+                    ? $"{p.StockQuantity} шт."
+                    : "Доступно";
+
+                _gridProducts.Rows.Add(
+                    p.Name,
+                    UiFormatter.FormatProductType(p.Type),
+                    $"{p.Price:0.00}",
+                    availability);
             }
         }
 
-        private Client? GetCurrentClient() =>
-            _ctx.Auth.CurrentUser is { } user
-                ? _ctx.State.Users.OfType<Client>().FirstOrDefault(c => c.Id == user.Id)
-                : null;
-
         private void BtnBuy_Click(object? sender, EventArgs e)
         {
-            if (lstProducts.SelectedIndex < 0 || GetCurrentClient() is not { } client) return;
+            if (_ctx.Auth.CurrentUser is not Client client)
+            {
+                MessageBox.Show("Покупки доступны только клиентам.", "Магазин",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
 
-            Product product = _ctx.State.Catalog[lstProducts.SelectedIndex];
+            if (_gridProducts.CurrentRow == null) return;
+            int idx = _gridProducts.CurrentRow.Index;
+            if (idx < 0 || idx >= _visibleProducts.Count) return;
+
+            var product = _visibleProducts[idx];
+
             try
             {
-                _ctx.Shop.BuyProduct(client, product, (int)numQty.Value);
+                _ctx.Shop.BuyProduct(client, product, (int)_numQty.Value);
                 MessageBox.Show("Покупка успешно оформлена.", "Магазин",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 RefreshData();
@@ -112,7 +149,8 @@ namespace FitnessClubApp.Controls
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Ошибка",
+                _ctx.Logger.Error(nameof(BtnBuy_Click), ex);
+                MessageBox.Show(ex.Message, "Ошибка покупки",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }

@@ -6,9 +6,9 @@ namespace FitnessClubApp.Controls
     {
         public static string FormatUserRole(UserRole role) => role switch
         {
-            UserRole.Client => "Client",
-            UserRole.Trainer => "Тrainer",
-            UserRole.Admin => "Admin",
+            UserRole.Client => "Клиент",
+            UserRole.Trainer => "Тренер",
+            UserRole.Admin => "Администратор",
             _ => role.ToString()
         };
         public static string FormatProductType(ProductType type) => type switch

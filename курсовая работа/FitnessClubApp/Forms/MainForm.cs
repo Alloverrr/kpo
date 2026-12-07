@@ -10,10 +10,10 @@ namespace FitnessClubApp.Forms
     {
         private readonly AppContext _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
 
-        private Label lblUserInfo = null!;
-        private Button btnSave = null!;
-        private Button btnLogout = null!;
-        private TabControl tabMain = null!;
+        private Label _lblUserInfo = null!;
+        private Button _btnSave = null!;
+        private Button _btnLogout = null!;
+        private TabControl _tabMain = null!;
 
         private ScheduleControl _scheduleControl = null!;
         private ShopControl _shopControl = null!;
@@ -46,46 +46,46 @@ namespace FitnessClubApp.Forms
                 Padding = new Padding(12, 8, 12, 8)
             };
 
-            lblUserInfo = new Label
+            _lblUserInfo = new Label
             {
+                Dock = DockStyle.Left,
                 AutoSize = true,
-                Location = new Point(12, 14),
+                TextAlign = ContentAlignment.MiddleLeft,
                 Font = new Font("Segoe UI", 10F, FontStyle.Bold)
             };
 
-            btnSave = new Button
+            var rightButtons = new FlowLayoutPanel
             {
-                Text = "Сохранить",
-                Size = new Size(95, 28),
-                Location = new Point(645, 10),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right
-            };
-            btnSave.Click += (_, _) =>
-            {
-                _ctx.SaveAll();
-                MessageBox.Show("Данные сохранены.", "Сохранение",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Dock = DockStyle.Right,
+                FlowDirection = FlowDirection.RightToLeft,
+                WrapContents = false,
+                AutoSize = true
             };
 
-            btnLogout = new Button
+            _btnLogout = new Button
             {
                 Text = "Выйти",
-                Size = new Size(95, 28),
-                Location = new Point(750, 10),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right
+                Size = new Size(95, 30),
+                Margin = new Padding(8, 0, 0, 0)
             };
-            btnLogout.Click += (_, _) =>
+            _btnLogout.Click += BtnLogout_Click;
+
+            _btnSave = new Button
             {
-                _ctx.Auth.Logout();
-                LogoutRequested = true;
-                Close();
+                Text = "Сохранить",
+                Size = new Size(95, 30),
+                Margin = new Padding(0)
             };
+            _btnSave.Click += BtnSave_Click;
 
-            topPanel.Controls.AddRange([lblUserInfo, btnSave, btnLogout]);
+            rightButtons.Controls.AddRange([_btnLogout, _btnSave]);
+            topPanel.Controls.AddRange([_lblUserInfo, rightButtons]);
 
-            tabMain = new TabControl { Dock = DockStyle.Fill };
-            tabMain.SelectedIndexChanged += (_, _) => RefreshActiveTab();
-            Controls.AddRange([tabMain, topPanel]);
+            _tabMain = new TabControl { Dock = DockStyle.Fill };
+            _tabMain.SelectedIndexChanged += (_, _) => RefreshActiveTab();
+
+            Controls.Add(_tabMain);
+            Controls.Add(topPanel);
         }
 
         private void CreateControls()
@@ -97,39 +97,48 @@ namespace FitnessClubApp.Forms
             _adminReportControl = new AdminReportControl(_ctx) { Dock = DockStyle.Fill };
 
             _scheduleControl.DataChanged += () => _cabinetControl.RefreshData();
-            _shopControl.DataChanged += () => _cabinetControl.RefreshData();
-            _trainerControl.DataChanged += () => _adminReportControl.RefreshData();
+            _shopControl.DataChanged += () =>
+            {
+                _cabinetControl.RefreshData();
+                _scheduleControl.RefreshData();
+            };
+            _cabinetControl.DataChanged += () => _scheduleControl.RefreshData();
+            _trainerControl.DataChanged += () =>
+            {
+                _adminReportControl.RefreshData();
+                _scheduleControl.RefreshData();
+            };
         }
 
         private void ApplyRoleTabs()
         {
-            tabMain.TabPages.Clear();
+            _tabMain.TabPages.Clear();
 
             var user = _ctx.Auth.CurrentUser;
-            if (user != null)
-            {
-                AddTab("Расписание", _scheduleControl);
+            if (user == null) return;
 
-                switch (user.Role)
-                {
-                    case UserRole.Client:
-                        AddTab("Магазин", _shopControl);
-                        AddTab("Личный кабинет", _cabinetControl);
-                        break;
-                    case UserRole.Trainer:
-                        AddTab("Тренерская", _trainerControl);
-                        break;
-                    case UserRole.Admin:
-                        AddTab("Администрирование", _adminReportControl);
-                        break;
-                }
+            AddTab("Расписание", _scheduleControl);
+
+            switch (user.Role)
+            {
+                case UserRole.Client:
+                    AddTab("Магазин", _shopControl);
+                    AddTab("Личный кабинет", _cabinetControl);
+                    break;
+                case UserRole.Trainer:
+                    AddTab("Тренерская", _trainerControl);
+                    break;
+                case UserRole.Admin:
+                    AddTab("Администрирование", _adminReportControl);
+                    break;
             }
         }
+
         private void RefreshActiveTab()
         {
-            if (tabMain.SelectedTab?.Controls.Count > 0)
+            if (_tabMain.SelectedTab?.Controls.Count > 0)
             {
-                switch (tabMain.SelectedTab.Controls[0])
+                switch (_tabMain.SelectedTab.Controls[0])
                 {
                     case ScheduleControl s: s.RefreshData(); break;
                     case ShopControl sh: sh.RefreshData(); break;
@@ -139,19 +148,43 @@ namespace FitnessClubApp.Forms
                 }
             }
         }
+
         private void AddTab(string title, Control content)
         {
             var page = new TabPage(title);
             page.Controls.Add(content);
-            tabMain.TabPages.Add(page);
+            _tabMain.TabPages.Add(page);
         }
 
         private void BindUserHeader()
         {
             var user = _ctx.Auth.CurrentUser;
-            lblUserInfo.Text = user != null
+            _lblUserInfo.Text = user != null
                 ? $"{user.FullName}  |  Роль: {UiFormatter.FormatUserRole(user.Role)}"
                 : "Гость";
+        }
+
+        private void BtnSave_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                _ctx.SaveAll();
+                MessageBox.Show("Данные сохранены.", "Сохранение",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                _ctx.Logger.Error(nameof(BtnSave_Click), ex);
+                MessageBox.Show($"Не удалось сохранить данные: {ex.Message}", "Ошибка сохранения",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void BtnLogout_Click(object? sender, EventArgs e)
+        {
+            _ctx.Auth.Logout();
+            LogoutRequested = true;
+            Close();
         }
     }
 }
