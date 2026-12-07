@@ -13,6 +13,7 @@ namespace FitnessClubApp.Controls
 
         private DataGridView _gridProducts = null!;
         private NumericUpDown _numQty = null!;
+        private Label _lblTotal = null!;
         private Button _btnBuy = null!;
         private List<Product> _visibleProducts = [];
 
@@ -81,8 +82,19 @@ namespace FitnessClubApp.Controls
                 Maximum = 100,
                 Value = 1,
                 Font = new Font("Segoe UI", 9.5F),
+                Margin = new Padding(0, 0, 0, 12)
+            };
+
+            _lblTotal = new Label
+            {
+                Text = "Итого: 0.00 руб.",
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                 Margin = new Padding(0, 0, 0, 14)
             };
+
+            _gridProducts.SelectionChanged += (_, _) => UpdateTotalPreview();
+            _numQty.ValueChanged += (_, _) => UpdateTotalPreview();
 
             _btnBuy = new Button
             {
@@ -92,7 +104,7 @@ namespace FitnessClubApp.Controls
             };
             _btnBuy.Click += BtnBuy_Click;
 
-            sidePanel.Controls.AddRange([lblQty, _numQty, _btnBuy]);
+            sidePanel.Controls.AddRange([lblQty, _numQty, _lblTotal, _btnBuy]);
 
             layout.Controls.Add(_gridProducts, 0, 0);
             layout.Controls.Add(sidePanel, 1, 0);
@@ -122,6 +134,29 @@ namespace FitnessClubApp.Controls
                     $"{p.Price:0.00}",
                     availability);
             }
+
+            UpdateTotalPreview();
+        }
+
+        private void UpdateTotalPreview()
+        {
+            if (_lblTotal == null) return;
+
+            if (_gridProducts.CurrentRow == null)
+            {
+                _lblTotal.Text = "Итого: 0.00 руб.";
+                return;
+            }
+
+            int idx = _gridProducts.CurrentRow.Index;
+            if (idx < 0 || idx >= _visibleProducts.Count)
+            {
+                _lblTotal.Text = "Итого: 0.00 руб.";
+                return;
+            }
+
+            decimal total = _visibleProducts[idx].Price * _numQty.Value;
+            _lblTotal.Text = $"Итого: {total:0.00} руб.";
         }
 
         private void BtnBuy_Click(object? sender, EventArgs e)
@@ -138,10 +173,20 @@ namespace FitnessClubApp.Controls
             if (idx < 0 || idx >= _visibleProducts.Count) return;
 
             var product = _visibleProducts[idx];
+            int quantity = (int)_numQty.Value;
+            decimal total = product.Price * quantity;
+
+            var confirm = MessageBox.Show(
+                $"Купить «{product.Name}» ({quantity} шт.) на сумму {total:0.00} руб.?",
+                "Подтверждение покупки",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes) return;
 
             try
             {
-                _ctx.Shop.BuyProduct(client, product, (int)_numQty.Value);
+                _ctx.Shop.BuyProduct(client, product, quantity);
                 MessageBox.Show("Покупка успешно оформлена.", "Магазин",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 RefreshData();
