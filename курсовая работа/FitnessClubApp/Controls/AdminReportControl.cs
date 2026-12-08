@@ -520,11 +520,19 @@ namespace FitnessClubApp.Controls
         {
             if (_lstAdminSessions.SelectedIndex < 0) return;
 
+            var session = _ctx.State.Sessions[_lstAdminSessions.SelectedIndex];
+
+            var confirm = MessageBox.Show(
+                $"Удалить тренировку «{session.Title}» ({session.StartTime:dd.MM.yyyy HH:mm})? Записи на неё тоже будут удалены.",
+                "Подтверждение удаления",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes) return;
+
             try
             {
-                var session = _ctx.State.Sessions[_lstAdminSessions.SelectedIndex];
-                _ctx.State.Sessions.Remove(session);
-                _ctx.State.Bookings.RemoveAll(b => b.SessionId == session.Id);
+                _ctx.Schedule.DeleteSession(session);
                 RefreshData();
                 DataChanged?.Invoke();
             }

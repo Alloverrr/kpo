@@ -24,7 +24,23 @@ public class ScheduleService
 
         _state.Sessions.Add(s);
     }
+    public void DeleteSession(TrainingSession s)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        _auth.EnsureRole(UserRole.Admin);
 
+        if (s.StartTime <= DateTime.Now)
+            throw new InvalidOperationException("Нельзя удалить начавшуюся или прошедшую тренировку.");
+
+        foreach (var b in GetSessionBookings(s.Id).Where(b => b.Status == BookingStatus.Booked))
+        {
+            var membership = _state.Memberships.FirstOrDefault(m => m.Id == b.MembershipId);
+            membership?.Extend(0, 1);
+        }
+
+        _state.Bookings.RemoveAll(b => b.SessionId == s.Id);
+        _state.Sessions.Remove(s);
+    }
     public int GetFreeSpots(TrainingSession s)
     {
         ArgumentNullException.ThrowIfNull(s);
