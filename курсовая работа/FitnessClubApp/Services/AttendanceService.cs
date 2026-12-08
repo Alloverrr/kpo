@@ -25,6 +25,8 @@ public class AttendanceService
             if (session == null || session.TrainerId != trainer.Id)
                 throw new UnauthorizedAccessException("Тренер может отмечать посещения только на своих занятиях.");
         }
+        if (b.Status == BookingStatus.Cancelled)
+            throw new InvalidOperationException("Нельзя отметить посещение по отменённой записи.");
 
         b.MarkAttendance(attended);
     }

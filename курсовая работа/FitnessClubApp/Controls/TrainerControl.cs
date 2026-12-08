@@ -122,7 +122,7 @@ namespace FitnessClubApp.Controls
 
             foreach (var s in _ctx.State.Sessions.Where(s => s.TrainerId == user.Id))
             {
-                int bookedCount = _ctx.State.Bookings.Count(b => b.SessionId == s.Id);
+                int bookedCount = _ctx.Schedule.GetSessionBookings(s.Id).Count;
                 lstTrainerSessions.Items.Add($"{s.StartTime:dd.MM HH:mm} | {s.Title} ({s.HallName}) — записей: {bookedCount}");
             }
 
@@ -140,7 +140,7 @@ namespace FitnessClubApp.Controls
 
             var mySessions = _ctx.State.Sessions.Where(s => s.TrainerId == user.Id).ToList();
             var session = mySessions[lstTrainerSessions.SelectedIndex];
-            var bookings = _ctx.State.Bookings.Where(b => b.SessionId == session.Id).ToList();
+            var bookings = _ctx.Schedule.GetSessionBookings(session.Id);
 
             foreach (var b in bookings)
             {
@@ -159,7 +159,7 @@ namespace FitnessClubApp.Controls
 
             var mySessions = _ctx.State.Sessions.Where(s => s.TrainerId == user.Id).ToList();
             var session = mySessions[lstTrainerSessions.SelectedIndex];
-            var bookings = _ctx.State.Bookings.Where(b => b.SessionId == session.Id).ToList();
+            var bookings = _ctx.Schedule.GetSessionBookings(session.Id);
             var booking = bookings[lstSessionBookings.SelectedIndex];
 
             try
