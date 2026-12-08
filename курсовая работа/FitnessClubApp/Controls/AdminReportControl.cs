@@ -357,7 +357,7 @@ namespace FitnessClubApp.Controls
                 int totalAttendance = _ctx.Report.GetTotalAttendanceCount();
                 int clientsCount = _ctx.State.Users.OfType<Client>().Count();
                 int trainersCount = _ctx.State.Users.OfType<Trainer>().Count();
-                int activeMemberships = _ctx.State.Memberships.Count(m => m.Status == MembershipStatus.Active);
+                int activeMemberships = _ctx.State.Memberships.Count(m => m.IsActive(DateTime.Now));
 
                 string ordersBreakdown = periodOrders.Count == 0
                     ? "  • За выбранный период оплаченных покупок не было."

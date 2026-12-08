@@ -185,7 +185,7 @@ namespace FitnessClubApp.Controls
             {
                 _gridMemberships.Rows.Add(
                     m.Title,
-                    UiFormatter.FormatMembershipStatus(m.Status),
+                    UiFormatter.FormatMembershipStatus(m.GetStatus(DateTime.Now)),
                     m.EndDate.ToString("dd.MM.yyyy"),
                     m.RemainingSessions);
             }

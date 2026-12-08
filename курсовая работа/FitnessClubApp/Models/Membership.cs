@@ -14,7 +14,10 @@ public class Membership
 
     public bool IsActive(DateTime now) =>
         Status == MembershipStatus.Active && now.Date <= EndDate.Date && RemainingSessions > 0;
-
+    public MembershipStatus GetStatus(DateTime now) =>
+    Status == MembershipStatus.Active && (now.Date > EndDate.Date || RemainingSessions <= 0)
+        ? MembershipStatus.Expired
+        : Status;
     public bool UseSession()
     {
         if (!IsActive(DateTime.Now)) return false;
