@@ -1,4 +1,4 @@
-using FitnessClubApp.Services;
+п»їusing FitnessClubApp.Services;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -30,7 +30,7 @@ namespace FitnessClubApp.Forms
 
         private void BuildUi()
         {
-            Text = "Фитнес-клуб — Вход";
+            Text = "Р¤РёС‚РЅРµСЃ-РєР»СѓР± вЂ” Р’С…РѕРґ";
             Size = new Size(400, 315);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -38,7 +38,7 @@ namespace FitnessClubApp.Forms
 
             var lblTitle = new Label
             {
-                Text = "Вход в систему",
+                Text = "Р’С…РѕРґ РІ СЃРёСЃС‚РµРјСѓ",
                 Font = new Font("Segoe UI", 13, FontStyle.Bold),
                 AutoSize = true,
                 Location = new Point(28, 18)
@@ -46,7 +46,7 @@ namespace FitnessClubApp.Forms
 
             var lblLogin = new Label
             {
-                Text = "Логин:",
+                Text = "Р›РѕРіРёРЅ:",
                 Location = new Point(28, 60),
                 AutoSize = true
             };
@@ -59,7 +59,7 @@ namespace FitnessClubApp.Forms
 
             var lblPass = new Label
             {
-                Text = "Пароль:",
+                Text = "РџР°СЂРѕР»СЊ:",
                 Location = new Point(28, 118),
                 AutoSize = true
             };
@@ -73,7 +73,7 @@ namespace FitnessClubApp.Forms
 
             _chkShowPassword = new CheckBox
             {
-                Text = "Показать пароль",
+                Text = "РџРѕРєР°Р·Р°С‚СЊ РїР°СЂРѕР»СЊ",
                 Location = new Point(28, 168),
                 AutoSize = true
             };
@@ -91,7 +91,7 @@ namespace FitnessClubApp.Forms
 
             _btnLogin = new Button
             {
-                Text = "Войти",
+                Text = "Р’РѕР№С‚Рё",
                 Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                 Location = new Point(28, 222),
                 Size = new Size(160, 34)
@@ -100,7 +100,7 @@ namespace FitnessClubApp.Forms
 
             _btnRegister = new Button
             {
-                Text = "Регистрация",
+                Text = "Р РµРіРёСЃС‚СЂР°С†РёСЏ",
                 Location = new Point(198, 222),
                 Size = new Size(160, 34)
             };
@@ -125,14 +125,14 @@ namespace FitnessClubApp.Forms
 
             if (string.IsNullOrEmpty(login) || string.IsNullOrEmpty(password))
             {
-                _lblError.Text = "Введите логин и пароль.";
+                _lblError.Text = "Р’РІРµРґРёС‚Рµ Р»РѕРіРёРЅ Рё РїР°СЂРѕР»СЊ.";
                 return;
             }
 
             var user = _ctx.Auth.Login(login, password);
             if (user == null)
             {
-                _lblError.Text = "Неверный логин или пароль.";
+                _lblError.Text = "РќРµРІРµСЂРЅС‹Р№ Р»РѕРіРёРЅ РёР»Рё РїР°СЂРѕР»СЊ.";
                 return;
             }
 
