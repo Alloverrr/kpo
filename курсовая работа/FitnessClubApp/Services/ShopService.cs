@@ -38,6 +38,13 @@ public class ShopService
         }
     }
 
+    public void DeleteProduct(Product product)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+        _auth.EnsureRole(UserRole.Admin);
+
+        _state.Catalog.Remove(product);
+    }
     public Order BuyProduct(Client c, Product p, int qty)
     {
         ArgumentNullException.ThrowIfNull(c);

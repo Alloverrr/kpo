@@ -185,6 +185,14 @@ namespace FitnessClubApp.Controls
             };
             btnAddProduct.Click += BtnAddProduct_Click;
 
+            var btnUpdateProduct = new Button { Text = "Сохранить изменения", Size = new Size(200, 34) };
+            btnUpdateProduct.Click += BtnUpdateProduct_Click;
+
+            var btnDeleteProduct = new Button { Text = "Удалить позицию", Size = new Size(200, 34) };
+            btnDeleteProduct.Click += BtnDeleteProduct_Click;
+
+            _lstAdminCatalog.SelectedIndexChanged += (_, _) => FillProductForm();
+
             form.Controls.AddRange([
                 new Label { Text = "Название:", AutoSize = true }, _txtProdName,
                 new Label { Text = "Тип:", AutoSize = true }, _cmbProdType,
@@ -192,7 +200,7 @@ namespace FitnessClubApp.Controls
                 new Label { Text = "Остаток (для товаров):", AutoSize = true }, _numProdStock,
                 new Label { Text = "Кол-во занятий (абонемент):", AutoSize = true }, _numProdSessions,
                 new Label { Text = "Срок действия (дней):", AutoSize = true }, _numProdDays,
-                btnAddProduct
+                btnAddProduct, btnUpdateProduct, btnDeleteProduct
             ]);
 
             layout.Controls.Add(_lstAdminCatalog, 0, 0);
@@ -484,6 +492,71 @@ namespace FitnessClubApp.Controls
             }
         }
 
+        private Product? GetSelectedProduct() =>
+    _lstAdminCatalog.SelectedIndex >= 0
+        ? _ctx.State.Catalog[_lstAdminCatalog.SelectedIndex]
+        : null;
+
+        private void FillProductForm()
+        {
+            if (GetSelectedProduct() is not { } p) return;
+
+            _txtProdName.Text = p.Name;
+            _cmbProdType.SelectedItem = new ProductTypeItem(p.Type);
+            _numProdPrice.Value = p.Price;
+            _numProdStock.Value = p.StockQuantity;
+            _numProdSessions.Value = p.SessionsCount;
+            _numProdDays.Value = p.ValidityDays;
+        }
+
+        private void BtnUpdateProduct_Click(object? sender, EventArgs e)
+        {
+            if (GetSelectedProduct() is not { } selected) return;
+
+            var product = new Product
+            {
+                Id = selected.Id,
+                Name = _txtProdName.Text.Trim(),
+                Type = ((ProductTypeItem)_cmbProdType.SelectedItem!).Type,
+                Price = _numProdPrice.Value,
+                StockQuantity = (int)_numProdStock.Value,
+                SessionsCount = (int)_numProdSessions.Value,
+                ValidityDays = (int)_numProdDays.Value
+            };
+
+            try
+            {
+                _ctx.Shop.AddOrUpdateProduct(product);
+                RefreshData();
+                DataChanged?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                _ctx.Logger.Error(nameof(BtnUpdateProduct_Click), ex);
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        private void BtnDeleteProduct_Click(object? sender, EventArgs e)
+        {
+            if (GetSelectedProduct() is not { } product) return;
+
+            var confirm = MessageBox.Show($"Удалить «{product.Name}» из каталога?", "Подтверждение",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (confirm != DialogResult.Yes) return;
+
+            try
+            {
+                _ctx.Shop.DeleteProduct(product);
+                _txtProdName.Clear();
+                RefreshData();
+                DataChanged?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                _ctx.Logger.Error(nameof(BtnDeleteProduct_Click), ex);
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
         private void BtnAddSession_Click(object? sender, EventArgs e)
         {
             string title = _txtSessionTitle.Text.Trim();
