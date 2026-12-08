@@ -33,6 +33,7 @@ namespace FitnessClubApp.Controls
         private ComboBox _cmbSessionTrainer = null!;
         private DateTimePicker _dtpSessionStart = null!;
         private NumericUpDown _numSessionMax = null!;
+        private CheckBox _chkSessionPersonal = null!;
 
         // Вкладка 4: Клиенты
         private TextBox _txtClientSearch = null!;
@@ -237,7 +238,8 @@ namespace FitnessClubApp.Controls
                 Value = DateTime.Today.AddDays(1).AddHours(19)
             };
             _numSessionMax = new NumericUpDown { Width = 120, Minimum = 1, Maximum = 100, Value = 12 };
-
+            _chkSessionPersonal = new CheckBox { Text = "Персональная тренировка", AutoSize = true };
+            _chkSessionPersonal.CheckedChanged += (_, _) => _numSessionMax.Enabled = !_chkSessionPersonal.Checked;
             var btnAddSession = new Button
             {
                 Text = "Добавить тренировку",
@@ -259,6 +261,7 @@ namespace FitnessClubApp.Controls
                 new Label { Text = "Тренер:", AutoSize = true }, _cmbSessionTrainer,
                 new Label { Text = "Дата и время:", AutoSize = true }, _dtpSessionStart,
                 new Label { Text = "Макс. участников:", AutoSize = true }, _numSessionMax,
+                _chkSessionPersonal,
                 btnAddSession,
                 btnDeleteSession
             ]);
@@ -499,7 +502,8 @@ namespace FitnessClubApp.Controls
                 HallName = string.IsNullOrWhiteSpace(_txtSessionHall.Text) ? "Зал №1" : _txtSessionHall.Text.Trim(),
                 StartTime = _dtpSessionStart.Value,
                 DurationMinutes = 60,
-                MaxParticipants = (int)_numSessionMax.Value
+                IsPersonal = _chkSessionPersonal.Checked,
+                MaxParticipants = _chkSessionPersonal.Checked ? 1 : (int)_numSessionMax.Value
             };
 
             try

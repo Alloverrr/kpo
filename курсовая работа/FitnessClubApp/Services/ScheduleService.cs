@@ -67,11 +67,13 @@ public class ScheduleService
         if (alreadyBooked)
             throw new InvalidOperationException("Клиент уже записан на эту тренировку.");
 
-        var activeMembership = _state.Memberships
-            .FirstOrDefault(m => m.ClientId == c.Id && m.IsActive(DateTime.Now));
+        var activeMembership = _state.Memberships.FirstOrDefault(m =>
+    m.ClientId == c.Id && m.IsPersonal == s.IsPersonal && m.IsActive(DateTime.Now));
 
         if (activeMembership == null || !activeMembership.UseSession())
-            throw new InvalidOperationException("Нет активного абонемента с доступными посещениями.");
+            throw new InvalidOperationException(s.IsPersonal
+                ? "Для записи купите персональную тренировку в магазине."
+                : "Нет активного абонемента с доступными посещениями.");
 
         var booking = new Booking
         {

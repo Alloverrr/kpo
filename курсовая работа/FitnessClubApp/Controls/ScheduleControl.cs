@@ -220,7 +220,7 @@ namespace FitnessClubApp.Controls
 
                 int rowIndex = _gridSessions.Rows.Add(
                     session.StartTime.ToString("dd.MM.yyyy HH:mm"),
-                    session.Title,
+                    session.IsPersonal ? $"{session.Title} (персональная)" : session.Title,
                     trainerName,
                     session.HallName,
                     spotsText);

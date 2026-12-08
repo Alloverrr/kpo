@@ -81,6 +81,7 @@ public class ShopService
             {
                 ClientId = c.Id,
                 Title = p.Name,
+                IsPersonal = p.Type == ProductType.PersonalTraining,
                 StartDate = startDate,
                 EndDate = endDate,
                 RemainingSessions = (p.SessionsCount > 0 ? p.SessionsCount : 1) * qty,
