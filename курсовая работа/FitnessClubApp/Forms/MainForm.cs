@@ -102,7 +102,16 @@ namespace FitnessClubApp.Forms
                 _cabinetControl.RefreshData();
                 _scheduleControl.RefreshData();
             };
-            _cabinetControl.DataChanged += () => _scheduleControl.RefreshData();
+            _cabinetControl.DataChanged += () =>
+            {
+                _scheduleControl.RefreshData();
+                BindUserHeader();
+            };
+            _cabinetControl.LogoutRequested += () =>
+            {
+                LogoutRequested = true;
+                Close();
+            };
             _trainerControl.DataChanged += () =>
             {
                 _adminReportControl.RefreshData();

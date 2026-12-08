@@ -12,6 +12,7 @@ namespace FitnessClubApp.Controls
         private readonly AppContext _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
 
         private Label _lblSummary = null!;
+        private Button _btnEditProfile = null!;
         private DataGridView _gridMemberships = null!;
         private DataGridView _gridBookings = null!;
         private DataGridView _gridOrders = null!;
@@ -20,6 +21,7 @@ namespace FitnessClubApp.Controls
         private System.Collections.Generic.List<Booking> _currentBookings = [];
 
         public event Action? DataChanged;
+        public event Action? LogoutRequested;
 
         protected override void OnLoad(EventArgs e)
         {
@@ -43,12 +45,29 @@ namespace FitnessClubApp.Controls
             mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 38F));
             mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 32F));
 
+            var profileBar = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                WrapContents = true,
+                Margin = new Padding(0, 0, 0, 10)
+            };
+
             _lblSummary = new Label
             {
                 AutoSize = true,
                 Font = new Font("Segoe UI", 10F, FontStyle.Bold),
-                Margin = new Padding(0, 0, 0, 10)
+                Margin = new Padding(0, 6, 16, 0)
             };
+
+            _btnEditProfile = new Button
+            {
+                Text = "Редактировать профиль",
+                Size = new Size(185, 30)
+            };
+            _btnEditProfile.Click += BtnEditProfile_Click;
+
+            profileBar.Controls.AddRange([_lblSummary, _btnEditProfile]);
 
             _gridMemberships = CreateGrid();
             _gridMemberships.Columns.AddRange(
@@ -95,7 +114,7 @@ namespace FitnessClubApp.Controls
                 new DataGridViewTextBoxColumn { HeaderText = "Дата покупки", FillWeight = 25 }
             );
 
-            mainLayout.Controls.Add(WrapSection("Профиль", _lblSummary), 0, 0);
+            mainLayout.Controls.Add(WrapSection("Профиль", profileBar), 0, 0);
             mainLayout.Controls.Add(WrapSection("Мои абонементы", _gridMemberships), 0, 1);
             mainLayout.Controls.Add(WrapSection("Мои записи на тренировки", bookingsPanel), 0, 2);
             mainLayout.Controls.Add(WrapSection("История покупок", _gridOrders), 0, 3);
@@ -146,9 +165,11 @@ namespace FitnessClubApp.Controls
             if (user == null)
             {
                 _lblSummary.Text = "Пользователь не авторизован.";
+                _btnEditProfile.Enabled = false;
                 return;
             }
 
+            _btnEditProfile.Enabled = true;
             _lblSummary.Text = $"{user.FullName}  |  Логин: {user.Login}  |  Телефон: {user.Phone}";
 
             if (user is not Client client)
@@ -193,6 +214,19 @@ namespace FitnessClubApp.Controls
                     o.Quantity,
                     $"{total:0.00}",
                     o.CreatedAt.ToString("dd.MM.yyyy HH:mm"));
+            }
+        }
+
+        private void BtnEditProfile_Click(object? sender, EventArgs e)
+        {
+            using var form = new Forms.ProfileForm(_ctx);
+            if (form.ShowDialog(FindForm()) == DialogResult.OK)
+            {
+                RefreshData();
+                DataChanged?.Invoke();
+
+                if (form.PasswordChanged)
+                    LogoutRequested?.Invoke();
             }
         }
 
