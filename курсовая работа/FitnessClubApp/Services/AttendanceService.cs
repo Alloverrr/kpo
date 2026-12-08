@@ -19,14 +19,17 @@ public class AttendanceService
     {
         _auth.EnsureRole(UserRole.Trainer, UserRole.Admin);
 
-        if (_auth.CurrentUser is Trainer trainer)
-        {
-            var session = _state.Sessions.FirstOrDefault(s => s.Id == b.SessionId);
-            if (session == null || session.TrainerId != trainer.Id)
-                throw new UnauthorizedAccessException("Тренер может отмечать посещения только на своих занятиях.");
-        }
+        var session = _state.Sessions.FirstOrDefault(s => s.Id == b.SessionId)
+            ?? throw new InvalidOperationException("Тренировка не найдена.");
+
+        if (_auth.CurrentUser is Trainer trainer && session.TrainerId != trainer.Id)
+            throw new UnauthorizedAccessException("Тренер может отмечать посещения только на своих занятиях.");
+
         if (b.Status == BookingStatus.Cancelled)
             throw new InvalidOperationException("Нельзя отметить посещение по отменённой записи.");
+
+        if (session.StartTime > DateTime.Now)
+            throw new InvalidOperationException("Отметить посещение можно только после начала тренировки.");
 
         b.MarkAttendance(attended);
     }
