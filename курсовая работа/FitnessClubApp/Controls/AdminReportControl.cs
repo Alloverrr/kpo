@@ -14,6 +14,8 @@ namespace FitnessClubApp.Controls
 
         // Вкладка 1: Сводка
         private RichTextBox _rtbReport = null!;
+        private DateTimePicker _dtpReportFrom = null!;
+        private DateTimePicker _dtpReportTo = null!;
 
         // Вкладка 2: Каталог
         private ListBox _lstAdminCatalog = null!;
@@ -74,26 +76,58 @@ namespace FitnessClubApp.Controls
                 RowCount = 2,
                 Padding = new Padding(16)
             };
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            var filterBar = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                WrapContents = true,
+                Margin = new Padding(0, 0, 0, 12)
+            };
+
+            var today = DateTime.Today;
+            _dtpReportFrom = new DateTimePicker
+            {
+                Width = 130,
+                Format = DateTimePickerFormat.Short,
+                Value = new DateTime(today.Year, today.Month, 1),
+                Margin = new Padding(4, 2, 12, 0)
+            };
+
+            _dtpReportTo = new DateTimePicker
+            {
+                Width = 130,
+                Format = DateTimePickerFormat.Short,
+                Value = today,
+                Margin = new Padding(4, 2, 14, 0)
+            };
+
+            var btnRefresh = new Button
+            {
+                Text = "Сформировать отчёт",
+                Size = new Size(185, 30)
+            };
+            btnRefresh.Click += (_, _) => RefreshData();
+
+            filterBar.Controls.AddRange([
+                new Label { Text = "Период с:", AutoSize = true, Margin = new Padding(0, 6, 0, 0) },
+        _dtpReportFrom,
+        new Label { Text = "по:", AutoSize = true, Margin = new Padding(0, 6, 0, 0) },
+        _dtpReportTo,
+        btnRefresh
+            ]);
 
             _rtbReport = new RichTextBox
             {
                 Dock = DockStyle.Fill,
                 ReadOnly = true,
-                Font = new Font("Segoe UI", 10F),
-                Margin = new Padding(0, 0, 0, 12)
+                Font = new Font("Segoe UI", 10F)
             };
 
-            var btnRefresh = new Button
-            {
-                Text = "Обновить сводку",
-                Size = new Size(180, 36)
-            };
-            btnRefresh.Click += (_, _) => RefreshData();
-
-            layout.Controls.Add(_rtbReport, 0, 0);
-            layout.Controls.Add(btnRefresh, 0, 1);
+            layout.Controls.Add(filterBar, 0, 0);
+            layout.Controls.Add(_rtbReport, 0, 1);
             page.Controls.Add(layout);
         }
 
@@ -310,23 +344,42 @@ namespace FitnessClubApp.Controls
         {
             if (_rtbReport == null || _ctx.Auth.CurrentUser?.Role != UserRole.Admin) return;
 
-            decimal revenue = _ctx.Report.GetTotalRevenue();
-            int attendance = _ctx.Report.GetTotalAttendanceCount();
-            int clientsCount = _ctx.State.Users.OfType<Client>().Count();
-            int trainersCount = _ctx.State.Users.OfType<Trainer>().Count();
-            int activeMemberships = _ctx.State.Memberships.Count(m => m.Status == MembershipStatus.Active);
+            try
+            {
+                DateTime from = _dtpReportFrom.Value.Date;
+                DateTime to = _dtpReportTo.Value.Date;
 
-            _rtbReport.Text =
-                $"Финансы и посещаемость:{Environment.NewLine}" +
-                $"  • Общая выручка (оплаченные заказы): {revenue} руб.{Environment.NewLine}" +
-                $"  • Всего отмеченных посещений: {attendance}{Environment.NewLine}{Environment.NewLine}" +
-                $"Статистика клуба:{Environment.NewLine}" +
-                $"  • Клиентов в базе: {clientsCount}{Environment.NewLine}" +
-                $"  • Тренеров в штате: {trainersCount}{Environment.NewLine}" +
-                $"  • Активных абонементов: {activeMemberships}{Environment.NewLine}" +
-                $"  • Позиций в каталоге: {_ctx.State.Catalog.Count}{Environment.NewLine}" +
-                $"  • Занятий в расписании: {_ctx.State.Sessions.Count}";
+                decimal periodRevenue = _ctx.Report.GetRevenueForPeriod(from, to);
+                int periodAttendance = _ctx.Report.GetAttendanceCountForPeriod(from, to);
+                var periodOrders = _ctx.Report.GetPaidOrdersForPeriod(from, to);
 
+                decimal totalRevenue = _ctx.Report.GetTotalRevenue();
+                int totalAttendance = _ctx.Report.GetTotalAttendanceCount();
+                int clientsCount = _ctx.State.Users.OfType<Client>().Count();
+                int trainersCount = _ctx.State.Users.OfType<Trainer>().Count();
+                int activeMemberships = _ctx.State.Memberships.Count(m => m.Status == MembershipStatus.Active);
+
+                string ordersBreakdown = periodOrders.Count == 0
+                    ? "  • За выбранный период оплаченных покупок не было."
+                    : string.Join(Environment.NewLine, periodOrders.Select(o =>
+                        $"  • {o.CreatedAt:dd.MM.yyyy HH:mm} — {o.ProductNameSnapshot} ({o.Quantity} шт.) — {o.TotalAmount:0.00} руб."));
+
+                _rtbReport.Text =
+                    $"Отчёт за период с {from:dd.MM.yyyy} по {to:dd.MM.yyyy}:{Environment.NewLine}" +
+                    $"  • Выручка за период: {periodRevenue:0.00} руб. (покупок: {periodOrders.Count}){Environment.NewLine}" +
+                    $"  • Посещений за период: {periodAttendance}{Environment.NewLine}{Environment.NewLine}" +
+                    $"Детализация покупок за период:{Environment.NewLine}" +
+                    $"{ordersBreakdown}{Environment.NewLine}{Environment.NewLine}" +
+                    $"Общие показатели за всё время:{Environment.NewLine}" +
+                    $"  • Общая выручка: {totalRevenue:0.00} руб.{Environment.NewLine}" +
+                    $"  • Всего отмеченных посещений: {totalAttendance}{Environment.NewLine}" +
+                    $"  • Клиентов в базе: {clientsCount} | Тренеров: {trainersCount} | Активных абонементов: {activeMemberships}";
+            }
+            catch (Exception ex)
+            {
+                _ctx.Logger.Error(nameof(RefreshData), ex);
+                MessageBox.Show(ex.Message, "Отчёт", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
             _lstAdminCatalog.Items.Clear();
             foreach (var p in _ctx.State.Catalog)
             {
