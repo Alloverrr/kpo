@@ -198,11 +198,12 @@ namespace FitnessClubApp.Controls
                 string dateText = session != null ? session.StartTime.ToString("dd.MM.yyyy HH:mm") : "—";
                 string hall = session?.HallName ?? "—";
 
-                _gridBookings.Rows.Add(
-                    title,
-                    dateText,
-                    hall,
-                    UiFormatter.FormatBookingStatus(b.Status));
+                int i = _gridBookings.Rows.Add(
+                 title,
+                 dateText,
+                 hall,
+                 UiFormatter.FormatBookingStatus(b.Status));
+                _gridBookings.Rows[i].Tag = b;
             }
 
             var orders = _ctx.Shop.GetClientOrders(client.Id);
@@ -232,11 +233,7 @@ namespace FitnessClubApp.Controls
 
         private void BtnCancelBooking_Click(object? sender, EventArgs e)
         {
-            if (_gridBookings.CurrentRow == null) return;
-            int idx = _gridBookings.CurrentRow.Index;
-            if (idx < 0 || idx >= _currentBookings.Count) return;
-
-            var booking = _currentBookings[idx];
+            if (_gridBookings.CurrentRow?.Tag is not Booking booking) return;
 
             try
             {

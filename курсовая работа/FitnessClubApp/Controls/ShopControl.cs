@@ -128,11 +128,12 @@ namespace FitnessClubApp.Controls
                     ? $"{p.StockQuantity} шт."
                     : "Доступно";
 
-                _gridProducts.Rows.Add(
-                    p.Name,
-                    UiFormatter.FormatProductType(p.Type),
-                    $"{p.Price:0.00}",
-                    availability);
+                int i = _gridProducts.Rows.Add(
+                p.Name,
+                UiFormatter.FormatProductType(p.Type),
+                $"{p.Price:0.00}",
+                availability);
+                _gridProducts.Rows[i].Tag = p;
             }
 
             UpdateTotalPreview();
@@ -142,21 +143,8 @@ namespace FitnessClubApp.Controls
         {
             if (_lblTotal == null) return;
 
-            if (_gridProducts.CurrentRow == null)
-            {
-                _lblTotal.Text = "Итого: 0.00 руб.";
-                return;
-            }
-
-            int idx = _gridProducts.CurrentRow.Index;
-            if (idx < 0 || idx >= _visibleProducts.Count)
-            {
-                _lblTotal.Text = "Итого: 0.00 руб.";
-                return;
-            }
-
-            decimal total = _visibleProducts[idx].Price * _numQty.Value;
-            _lblTotal.Text = $"Итого: {total:0.00} руб.";
+            decimal price = (_gridProducts.CurrentRow?.Tag as Product)?.Price ?? 0;
+            _lblTotal.Text = $"Итого: {price * _numQty.Value:0.00} руб.";
         }
 
         private void BtnBuy_Click(object? sender, EventArgs e)
@@ -168,11 +156,7 @@ namespace FitnessClubApp.Controls
                 return;
             }
 
-            if (_gridProducts.CurrentRow == null) return;
-            int idx = _gridProducts.CurrentRow.Index;
-            if (idx < 0 || idx >= _visibleProducts.Count) return;
-
-            var product = _visibleProducts[idx];
+            if (_gridProducts.CurrentRow?.Tag is not Product product) return;
             int quantity = (int)_numQty.Value;
             decimal total = product.Price * quantity;
 

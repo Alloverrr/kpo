@@ -224,7 +224,7 @@ namespace FitnessClubApp.Controls
                     trainerName,
                     session.HallName,
                     spotsText);
-
+                _gridSessions.Rows[rowIndex].Tag = session;
                 if (isPast || free == 0)
                 {
                     _gridSessions.Rows[rowIndex].DefaultCellStyle.ForeColor = Color.Gray;
@@ -261,12 +261,8 @@ namespace FitnessClubApp.Controls
                 ? _ctx.State.Users.OfType<Client>().FirstOrDefault(c => c.Id == user.Id)
                 : null;
 
-        private TrainingSession? GetSelectedSession()
-        {
-            if (_gridSessions.CurrentRow == null) return null;
-            int idx = _gridSessions.CurrentRow.Index;
-            return idx >= 0 && idx < _visibleSessions.Count ? _visibleSessions[idx] : null;
-        }
+        private TrainingSession? GetSelectedSession() =>
+               _gridSessions.CurrentRow?.Tag as TrainingSession;
 
         private void BtnBook_Click(object? sender, EventArgs e)
         {
