@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using FitnessClubApp.Enums;
+using FitnessClubApp.Models;
 
 namespace FitnessClubApp.Controls
 {
@@ -10,168 +11,135 @@ namespace FitnessClubApp.Controls
     {
         private readonly AppContext _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
 
-        private ListBox lstTrainerSessions = null!;
-        private ListBox lstSessionBookings = null!;
-        private Button btnMarkAttended = null!;
-        private Button btnMarkMissed = null!;
+        private DataGridView _gridSessions = null!;
+        private DataGridView _gridClients = null!;
 
         public event Action? DataChanged;
 
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            AutoScroll = true;
             BuildUi();
             RefreshData();
         }
 
         private void BuildUi()
         {
-            var grid = new TableLayoutPanel
+            var layout = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
-                RowCount = 2,
-                Padding = new Padding(16)
+                RowCount = 3,
+                Padding = new Padding(14)
             };
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48F));
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52F));
-            grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58F));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42F));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            var lblSessions = new Label
-            {
-                Text = "Мои занятия:",
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                AutoSize = true,
-                Margin = new Padding(0, 0, 0, 6)
-            };
+            _gridSessions = CreateGrid("Дата и время", "Тренировка", "Зал", "Записей");
+            _gridClients = CreateGrid("Клиент", "Статус");
+            _gridSessions.SelectionChanged += (_, _) => RefreshClients();
 
-            var lblBookings = new Label
-            {
-                Text = "Записанные клиенты:",
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                AutoSize = true,
-                Margin = new Padding(8, 0, 0, 6)
-            };
+            var btnAttended = new Button { Text = "Пришёл", Size = new Size(130, 36) };
+            btnAttended.Click += (_, _) => SetAttendance(true);
 
-            lstTrainerSessions = new ListBox
-            {
-                Dock = DockStyle.Fill,
-                Font = new Font("Segoe UI", 9.5F)
-            };
-            lstTrainerSessions.SelectedIndexChanged += (_, _) => RefreshBookings();
+            var btnMissed = new Button { Text = "Не пришёл", Size = new Size(130, 36) };
+            btnMissed.Click += (_, _) => SetAttendance(false);
 
-            var rightPanel = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 2,
-                Margin = new Padding(8, 0, 0, 0)
-            };
-            rightPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            rightPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true };
+            buttons.Controls.AddRange([btnAttended, btnMissed]);
 
-            lstSessionBookings = new ListBox
+            layout.Controls.Add(new Label { Text = "Мои занятия", AutoSize = true }, 0, 0);
+            layout.Controls.Add(new Label { Text = "Записанные клиенты", AutoSize = true }, 1, 0);
+            layout.Controls.Add(_gridSessions, 0, 1);
+            layout.Controls.Add(_gridClients, 1, 1);
+            layout.Controls.Add(buttons, 1, 2);
+
+            Controls.Add(layout);
+        }
+
+        private static DataGridView CreateGrid(params string[] headers)
+        {
+            var grid = new DataGridView
             {
                 Dock = DockStyle.Fill,
-                Font = new Font("Segoe UI", 9.5F),
-                Margin = new Padding(0, 0, 0, 10)
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                MultiSelect = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                RowHeadersVisible = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                BackgroundColor = Color.White
             };
 
-            var buttonsFlow = new FlowLayoutPanel
+            foreach (var header in headers)
             {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                FlowDirection = FlowDirection.LeftToRight
-            };
+                grid.Columns.Add(new DataGridViewTextBoxColumn
+                {
+                    HeaderText = header,
+                    SortMode = DataGridViewColumnSortMode.NotSortable
+                });
+            }
 
-            btnMarkAttended = new Button
-            {
-                Text = "Пришёл",
-                Size = new Size(140, 36),
-                Margin = new Padding(0, 0, 10, 0)
-            };
-            btnMarkAttended.Click += (_, _) => SetAttendance(true);
-
-            btnMarkMissed = new Button
-            {
-                Text = "Не пришёл",
-                Size = new Size(140, 36)
-            };
-            btnMarkMissed.Click += (_, _) => SetAttendance(false);
-
-            buttonsFlow.Controls.AddRange([btnMarkAttended, btnMarkMissed]);
-            rightPanel.Controls.Add(lstSessionBookings, 0, 0);
-            rightPanel.Controls.Add(buttonsFlow, 0, 1);
-
-            grid.Controls.Add(lblSessions, 0, 0);
-            grid.Controls.Add(lblBookings, 1, 0);
-            grid.Controls.Add(lstTrainerSessions, 0, 1);
-            grid.Controls.Add(rightPanel, 1, 1);
-
-            Controls.Add(grid);
+            return grid;
         }
 
         public void RefreshData()
         {
-            if (lstTrainerSessions == null) return;
-
-            lstTrainerSessions.Items.Clear();
+            if (_gridSessions == null) return;
             if (_ctx.Auth.CurrentUser is not { Role: UserRole.Trainer } user) return;
 
-            foreach (var s in _ctx.State.Sessions.Where(s => s.TrainerId == user.Id))
+            var selectedId = (_gridSessions.CurrentRow?.Tag as TrainingSession)?.Id;
+            _gridSessions.Rows.Clear();
+
+            foreach (var s in _ctx.State.Sessions.Where(s => s.TrainerId == user.Id).OrderBy(s => s.StartTime))
             {
-                int bookedCount = _ctx.Schedule.GetSessionBookings(s.Id).Count;
-                lstTrainerSessions.Items.Add($"{s.StartTime:dd.MM HH:mm} | {s.Title} ({s.HallName}) — записей: {bookedCount}");
+                int index = _gridSessions.Rows.Add(
+                    s.StartTime.ToString("dd.MM.yyyy HH:mm"),
+                    s.Title,
+                    s.HallName,
+                    _ctx.Schedule.GetSessionBookings(s.Id).Count);
+                _gridSessions.Rows[index].Tag = s;
+
+                if (s.Id == selectedId)
+                    _gridSessions.CurrentCell = _gridSessions.Rows[index].Cells[0];
             }
 
-            if (lstTrainerSessions.Items.Count > 0 && lstTrainerSessions.SelectedIndex < 0)
-                lstTrainerSessions.SelectedIndex = 0;
-
-            RefreshBookings();
+            RefreshClients();
         }
 
-        private void RefreshBookings()
+        private void RefreshClients()
         {
-            lstSessionBookings.Items.Clear();
-            if (_ctx.Auth.CurrentUser is not { Role: UserRole.Trainer } user || lstTrainerSessions.SelectedIndex < 0)
-                return;
+            _gridClients.Rows.Clear();
+            if (_gridSessions.CurrentRow?.Tag is not TrainingSession session) return;
 
-            var mySessions = _ctx.State.Sessions.Where(s => s.TrainerId == user.Id).ToList();
-            var session = mySessions[lstTrainerSessions.SelectedIndex];
-            var bookings = _ctx.Schedule.GetSessionBookings(session.Id);
-
-            foreach (var b in bookings)
+            foreach (var b in _ctx.Schedule.GetSessionBookings(session.Id))
             {
                 var client = _ctx.State.Users.FirstOrDefault(u => u.Id == b.ClientId);
-                string clientName = client?.FullName ?? b.ClientId.ToString();
-                lstSessionBookings.Items.Add($"{clientName} — {UiFormatter.FormatBookingStatus(b.Status)}");
+                int index = _gridClients.Rows.Add(
+                    client?.FullName ?? "Неизвестный клиент",
+                    UiFormatter.FormatBookingStatus(b.Status));
+                _gridClients.Rows[index].Tag = b;
             }
         }
 
         private void SetAttendance(bool attended)
         {
-            if (_ctx.Auth.CurrentUser is not { Role: UserRole.Trainer } user ||
-                lstTrainerSessions.SelectedIndex < 0 ||
-                lstSessionBookings.SelectedIndex < 0)
-                return;
-
-            var mySessions = _ctx.State.Sessions.Where(s => s.TrainerId == user.Id).ToList();
-            var session = mySessions[lstTrainerSessions.SelectedIndex];
-            var bookings = _ctx.Schedule.GetSessionBookings(session.Id);
-            var booking = bookings[lstSessionBookings.SelectedIndex];
+            if (_gridClients.CurrentRow?.Tag is not Booking booking) return;
 
             try
             {
                 _ctx.Attendance.MarkAttendance(booking, attended);
-                RefreshBookings();
+                RefreshClients();
                 DataChanged?.Invoke();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Ошибка",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _ctx.Logger.Error(nameof(SetAttendance), ex);
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
     }
