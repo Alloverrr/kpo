@@ -11,5 +11,6 @@ public abstract class User
     public string Phone { get; set; } = string.Empty;
     public abstract UserRole Role { get; }
 
-    public bool CheckPassword(string password) => Password == password;
+    public bool CheckPassword(string password) =>
+     Services.PasswordHasher.VerifyPassword(password, Password);
 }

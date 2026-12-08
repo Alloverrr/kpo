@@ -45,7 +45,7 @@ public class AuthService
             Login = normalizedLogin,
             FullName = fullName.Trim(),
             Phone = phone.Trim(),
-            Password = password
+            Password = PasswordHasher.HashPassword(password)
         };
 
         _state.Users.Add(client);
@@ -93,7 +93,7 @@ public class AuthService
         if (CurrentUser.CheckPassword(newPassword))
             throw new ArgumentException("Новый пароль должен отличаться от текущего.", nameof(newPassword));
 
-        CurrentUser.Password = newPassword;
+        CurrentUser.Password = PasswordHasher.HashPassword(newPassword);
         Logout();
     }
 
