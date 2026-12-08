@@ -20,7 +20,7 @@ public class ShopService
         ArgumentNullException.ThrowIfNull(product);
         _auth.EnsureRole(UserRole.Admin);
 
-        ValidateProduct(product);
+        DomainValidator.ValidateProduct(product);
 
         var existing = _state.Catalog.FirstOrDefault(p => p.Id == product.Id);
         if (existing == null)
@@ -51,7 +51,7 @@ public class ShopService
         ArgumentNullException.ThrowIfNull(p);
         _auth.EnsureRole(UserRole.Client);
 
-        ValidateProduct(p);
+        DomainValidator.ValidateProduct(p);
 
         if (qty <= 0)
             throw new ArgumentOutOfRangeException(nameof(qty), "Количество должно быть больше нуля.");
@@ -82,7 +82,7 @@ public class ShopService
             int days = p.ValidityDays > 0 ? p.ValidityDays : 30;
             DateTime endDate = startDate.AddDays(days);
 
-            ValidateMembershipDates(startDate, endDate);
+            DomainValidator.ValidateMembershipDates(startDate, endDate);
 
             var membership = new Membership
             {
@@ -103,27 +103,4 @@ public class ShopService
     public List<Order> GetClientOrders(Guid clientId) =>
         _state.Orders.Where(o => o.ClientId == clientId).OrderByDescending(o => o.CreatedAt).ToList();
 
-    private static void ValidateProduct(Product product)
-    {
-        if (string.IsNullOrWhiteSpace(product.Name))
-            throw new ArgumentException("Название товара или услуги не может быть пустым.", nameof(product));
-
-        if (product.Price < 0)
-            throw new ArgumentOutOfRangeException(nameof(product.Price), "Цена не может быть отрицательной.");
-
-        if (product.StockQuantity < 0)
-            throw new ArgumentOutOfRangeException(nameof(product.StockQuantity), "Остаток на складе не может быть отрицательным.");
-
-        if (product.SessionsCount < 0)
-            throw new ArgumentOutOfRangeException(nameof(product.SessionsCount), "Количество занятий не может быть отрицательным.");
-
-        if (product.ValidityDays < 0)
-            throw new ArgumentOutOfRangeException(nameof(product.ValidityDays), "Срок действия не может быть отрицательным.");
-    }
-
-    private static void ValidateMembershipDates(DateTime startDate, DateTime endDate)
-    {
-        if (endDate < startDate)
-            throw new ArgumentException("Дата окончания абонемента не может быть раньше даты начала.");
-    }
 }

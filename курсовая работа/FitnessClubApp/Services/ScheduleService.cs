@@ -20,7 +20,7 @@ public class ScheduleService
         ArgumentNullException.ThrowIfNull(s);
         _auth.EnsureRole(UserRole.Admin);
 
-        ValidateSession(s);
+        DomainValidator.ValidateTrainingSession(s);
 
         _state.Sessions.Add(s);
     }
@@ -114,21 +114,4 @@ public class ScheduleService
     public List<Booking> GetSessionBookings(Guid sessionId) =>
         _state.Bookings.Where(b => b.SessionId == sessionId && b.Status != BookingStatus.Cancelled).ToList();
 
-    private static void ValidateSession(TrainingSession s)
-    {
-        if (string.IsNullOrWhiteSpace(s.Title))
-            throw new ArgumentException("Название тренировки не может быть пустым.", nameof(s));
-
-        if (string.IsNullOrWhiteSpace(s.HallName))
-            throw new ArgumentException("Название зала не может быть пустым.", nameof(s));
-
-        if (s.StartTime < DateTime.Now.AddMinutes(-1))
-            throw new ArgumentException("Дата и время тренировки не могут быть в прошлом.", nameof(s));
-
-        if (s.MaxParticipants <= 0)
-            throw new ArgumentOutOfRangeException(nameof(s.MaxParticipants), "Вместимость зала должна быть больше 0.");
-
-        if (s.DurationMinutes <= 0)
-            throw new ArgumentOutOfRangeException(nameof(s.DurationMinutes), "Длительность тренировки должна быть больше 0.");
-    }
 }
