@@ -1,4 +1,5 @@
-﻿using System;
+﻿using FitnessClubApp.Controls;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -21,6 +22,7 @@ namespace FitnessClubApp.Forms
         {
             base.OnLoad(e);
             BuildUi();
+            Theme.Apply(this);
             LoadCurrentUserData();
         }
 

@@ -30,6 +30,7 @@ namespace FitnessClubApp.Forms
             CreateControls();
             ApplyRoleTabs();
             BindUserHeader();
+            Theme.Apply(this);
         }
 
         private void ConfigureLayout()

@@ -1,4 +1,5 @@
-﻿using FitnessClubApp.Services;
+﻿using FitnessClubApp.Controls;
+using FitnessClubApp.Services;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -21,6 +22,7 @@ namespace FitnessClubApp.Forms
             _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
             InitializeComponent();
             BuildUi();
+            Theme.Apply(this);
 
             if (!string.IsNullOrWhiteSpace(_ctx.Settings.LastLogin))
             {
