@@ -58,14 +58,17 @@ namespace FitnessClubApp.Controls
             var pageCatalog = new TabPage("Каталог магазина");
             var pageSessions = new TabPage("Управление расписанием");
             var pageClients = new TabPage("Клиенты");
+            var pageTrainers = new TabPage("Тренеры");
+            var trainersPanel = new TrainersPanel(_ctx) { Dock = DockStyle.Fill };
+            trainersPanel.DataChanged += () => { RefreshData(); DataChanged?.Invoke(); };
+            pageTrainers.Controls.Add(trainersPanel);
 
             BuildSummaryPage(pageSummary);
             BuildCatalogPage(pageCatalog);
             BuildSessionsPage(pageSessions);
             BuildClientsPage(pageClients);
 
-            tabs.TabPages.AddRange([pageSummary, pageCatalog, pageSessions, pageClients]);
-            Controls.Add(tabs);
+            tabs.TabPages.AddRange([pageSummary, pageCatalog, pageSessions, pageClients, pageTrainers]); Controls.Add(tabs);
         }
 
         private void BuildSummaryPage(TabPage page)
