@@ -353,7 +353,11 @@ namespace FitnessClubApp.Controls
                 new DataGridViewTextBoxColumn { HeaderText = "Остаток занятий", FillWeight = 12 },
                 new DataGridViewTextBoxColumn { HeaderText = "Записей / посещений", FillWeight = 14 }
             );
+            _gridClients.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) ShowClientDetails(); };
 
+            var btnDetails = new Button { Text = "Подробнее об абонементах", AutoSize = true, Margin = new Padding(16, 0, 0, 0) };
+            btnDetails.Click += (_, _) => ShowClientDetails();
+            topBar.Controls.Add(btnDetails);
             layout.Controls.Add(topBar, 0, 0);
             layout.Controls.Add(_gridClients, 0, 1);
             page.Controls.Add(layout);
@@ -452,13 +456,14 @@ namespace FitnessClubApp.Controls
                 var clientBookings = _ctx.State.Bookings.Where(b => b.ClientId == client.Id).ToList();
                 int attendedCount = clientBookings.Count(b => b.Status == BookingStatus.Attended);
 
-                _gridClients.Rows.Add(
-                    client.FullName,
-                    client.Login,
-                    client.Phone,
-                    activeMemberships.Count,
-                    remainingSessions,
-                    $"{clientBookings.Count} / {attendedCount}");
+                int rowIndex = _gridClients.Rows.Add(
+                client.FullName,
+                client.Login,
+                client.Phone,
+                activeMemberships.Count,
+                remainingSessions,
+                $"{clientBookings.Count} / {attendedCount}");
+                _gridClients.Rows[rowIndex].Tag = client;
             }
 
             if (_lblClientsCount != null)
@@ -713,6 +718,18 @@ namespace FitnessClubApp.Controls
                     _numProdDays.Enabled = false; SetValue(_numProdDays, 0);
                     break;
             }
+        }
+        private void ShowClientDetails()
+        {
+            if (_gridClients.CurrentRow?.Tag is not Client client)
+            {
+                MessageBox.Show("Выберите клиента в списке.", "Клиенты",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using var form = new Forms.ClientDetailsForm(_ctx, client);
+            form.ShowDialog(FindForm());
         }
         private sealed record TrainerItem(Guid Id, string Name)
         {
