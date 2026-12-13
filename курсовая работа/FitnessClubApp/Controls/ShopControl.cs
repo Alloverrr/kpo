@@ -93,7 +93,11 @@ namespace FitnessClubApp.Controls
                 Margin = new Padding(0, 0, 0, 14)
             };
 
-            _gridProducts.SelectionChanged += (_, _) => UpdateTotalPreview();
+            _gridProducts.SelectionChanged += (_, _) =>
+            {
+                _numQty.Value = 1;
+                UpdateTotalPreview();
+            };
             _numQty.ValueChanged += (_, _) => UpdateTotalPreview();
 
             _btnBuy = new Button
