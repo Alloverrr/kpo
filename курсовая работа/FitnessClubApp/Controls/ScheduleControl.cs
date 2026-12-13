@@ -15,6 +15,8 @@ namespace FitnessClubApp.Controls
         private TextBox _txtSearch = null!;
         private CheckBox _chkShowPast = null!;
         private CheckBox _chkOnlyFree = null!;
+        private CheckBox _chkByDate = null!;
+        private DateTimePicker _dtpDate = null!;
         private DataGridView _gridSessions = null!;
         private Button _btnBook = null!;
         private Button _btnCancelBooking = null!;
@@ -83,9 +85,39 @@ namespace FitnessClubApp.Controls
                 Checked = false,
                 Margin = new Padding(0, 5, 0, 0)
             };
-            _chkShowPast.CheckedChanged += (_, _) => RefreshData();
+            _chkShowPast.CheckedChanged += (_, _) =>
+            {
+                if (_dtpDate != null)
+                    _dtpDate.MinDate = _chkShowPast.Checked
+                        ? DateTimePicker.MinimumDateTime
+                        : DateTime.Today;
+                RefreshData();
+            };
+            _chkByDate = new CheckBox
+            {
+                Text = "На дату:",
+                AutoSize = true,
+                Margin = new Padding(16, 5, 0, 0)
+            };
 
-            filterBar.Controls.AddRange([lblSearch, _txtSearch, _chkOnlyFree, _chkShowPast]);
+            _dtpDate = new DateTimePicker
+            {
+                Format = DateTimePickerFormat.Short,
+                Width = 110,
+                MinDate = DateTime.Today,
+                Value = DateTime.Today,
+                Enabled = false,
+                Margin = new Padding(4, 2, 0, 0)
+            };
+
+            _chkByDate.CheckedChanged += (_, _) =>
+            {
+                _dtpDate.Enabled = _chkByDate.Checked;
+                RefreshData();
+            };
+            _dtpDate.ValueChanged += (_, _) => RefreshData();
+
+            filterBar.Controls.AddRange([lblSearch, _txtSearch, _chkOnlyFree, _chkShowPast, _chkByDate, _dtpDate]);
 
             var contentLayout = new TableLayoutPanel
             {
@@ -181,6 +213,8 @@ namespace FitnessClubApp.Controls
             string query = _txtSearch?.Text.Trim() ?? string.Empty;
             bool showPast = _chkShowPast?.Checked ?? false;
             bool onlyFree = _chkOnlyFree?.Checked ?? false;
+            bool byDate = _chkByDate?.Checked ?? false;
+            DateTime selectedDate = _dtpDate?.Value.Date ?? DateTime.Today;
             DateTime now = DateTime.Now;
 
             IEnumerable<TrainingSession> sessions = _ctx.State.Sessions
@@ -189,6 +223,11 @@ namespace FitnessClubApp.Controls
             if (!showPast)
             {
                 sessions = sessions.Where(s => s.StartTime > now);
+            }
+
+            if (byDate)
+            {
+                sessions = sessions.Where(s => s.StartTime.Date == selectedDate);
             }
 
             if (onlyFree)
