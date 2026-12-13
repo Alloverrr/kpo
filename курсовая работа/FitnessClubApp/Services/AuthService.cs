@@ -95,7 +95,40 @@ public class AuthService
         _state.Users.Add(trainer);
         return trainer;
     }
+    public void UpdateTrainer(Trainer trainer, string fullName, string phone,
+                          string specialization, string? newPassword)
+    {
+        EnsureRole(UserRole.Admin);
+        ArgumentNullException.ThrowIfNull(trainer);
 
+        if (string.IsNullOrWhiteSpace(fullName)) throw new ArgumentException("Укажите ФИО.");
+        if (string.IsNullOrWhiteSpace(phone)) throw new ArgumentException("Укажите телефон.");
+
+        if (!string.IsNullOrEmpty(newPassword))
+        {
+            if (newPassword.Length < 4)
+                throw new ArgumentException("Пароль должен содержать минимум 4 символа.");
+            trainer.Password = PasswordHasher.HashPassword(newPassword);
+        }
+
+        trainer.FullName = fullName.Trim();
+        trainer.Phone = phone.Trim();
+        trainer.Specialization = (specialization ?? string.Empty).Trim();
+    }
+
+    public void DeleteTrainer(Trainer trainer)
+    {
+        EnsureRole(UserRole.Admin);
+        ArgumentNullException.ThrowIfNull(trainer);
+
+        bool hasFutureSessions = _state.Sessions.Any(s =>
+            s.TrainerId == trainer.Id && s.StartTime > DateTime.Now);
+        if (hasFutureSessions)
+            throw new InvalidOperationException(
+                "У тренера есть предстоящие занятия. Сначала удалите их или назначьте другого тренера.");
+
+        _state.Users.Remove(trainer);
+    }
     private void FillNewUser(User user, string login, string password, string fullName, string phone)
     {
         if (string.IsNullOrWhiteSpace(login)) throw new ArgumentException("Укажите логин.");
