@@ -106,66 +106,7 @@ public class JsonFileStore
         }
     }
 
-    private ClubState SeedInitialData()
-    {
-        var state = new ClubState();
-        string defaultPasswordHash = PasswordHasher.HashPassword("123");
-
-        var admin = new Admin
-        {
-            FullName = "Администратор Клуба",
-            Login = "admin",
-            Password = defaultPasswordHash,
-            Phone = "+375291112233"
-        };
-        var trainer = new Trainer
-        {
-            FullName = "Иван Петров",
-            Login = "trainer",
-            Password = defaultPasswordHash,
-            Phone = "+375292223344",
-            Specialization = "Силовой тренинг"
-        };
-        var client = new Client
-        {
-            FullName = "Анна Смирнова",
-            Login = "client",
-            Password = defaultPasswordHash,
-            Phone = "+375293334455"
-        };
-
-        state.Users.AddRange([admin, trainer, client]);
-        state.Catalog.AddRange(
-        [
-            new Product { Name = "Абонемент на 8 занятий", Type = ProductType.Membership, Price = 120m, StockQuantity = 999, SessionsCount = 8, ValidityDays = 30 },
-            new Product { Name = "Безлимит на 30 дней", Type = ProductType.Membership, Price = 180m, StockQuantity = 999, SessionsCount = 30, ValidityDays = 30 },
-            new Product { Name = "Персональная тренировка", Type = ProductType.PersonalTraining, Price = 45m, StockQuantity = 999, SessionsCount = 1, ValidityDays = 14 },
-            new Product { Name = "Протеиновый батончик", Type = ProductType.Goods, Price = 6m, StockQuantity = 50 }
-        ]);
-
-        state.Memberships.Add(new Membership
-        {
-            ClientId = client.Id,
-            Title = "Абонемент на 8 занятий",
-            StartDate = DateTime.Today,
-            EndDate = DateTime.Today.AddDays(30),
-            RemainingSessions = 8
-        });
-
-        state.Sessions.Add(new TrainingSession
-        {
-            TrainerId = trainer.Id,
-            Title = "Функциональный тренинг",
-            Direction = "Функционал",
-            HallName = "Зал №1",
-            StartTime = DateTime.Today.AddDays(1).AddHours(18),
-            DurationMinutes = 60,
-            MaxParticipants = 12
-        });
-
-        Save(state);
-        return state;
-    }
+    private ClubState SeedInitialData() => new ClubState();
 
     private sealed class FlatClubFileDto
     {

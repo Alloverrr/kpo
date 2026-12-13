@@ -13,6 +13,13 @@ namespace FitnessClubApp
 
             var ctx = new AppContext();
 
+            if (!ctx.Auth.HasAdmin())
+            {
+                using var setup = new FirstRunForm(ctx);
+                if (setup.ShowDialog() != DialogResult.OK)
+                    return;
+            }
+
             while (true)
             {
                 using var loginForm = new LoginForm(ctx);

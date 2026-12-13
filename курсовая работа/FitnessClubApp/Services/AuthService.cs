@@ -21,33 +21,8 @@ public class AuthService
 
     public Client RegisterClient(string login, string password, string fullName, string phone)
     {
-        if (string.IsNullOrWhiteSpace(login))
-            throw new ArgumentException("Укажите логин.", nameof(login));
-
-        if (string.IsNullOrWhiteSpace(password))
-            throw new ArgumentException("Укажите пароль.", nameof(password));
-
-        if (string.IsNullOrWhiteSpace(fullName))
-            throw new ArgumentException("Укажите ФИО.", nameof(fullName));
-
-        if (string.IsNullOrWhiteSpace(phone))
-            throw new ArgumentException("Укажите телефон.", nameof(phone));
-
-        string normalizedLogin = login.Trim();
-        bool exists = _state.Users.Any(u =>
-            u.Login.Equals(normalizedLogin, StringComparison.OrdinalIgnoreCase));
-
-        if (exists)
-            throw new InvalidOperationException("Пользователь с таким логином уже существует.");
-
-        var client = new Client
-        {
-            Login = normalizedLogin,
-            FullName = fullName.Trim(),
-            Phone = phone.Trim(),
-            Password = PasswordHasher.HashPassword(password)
-        };
-
+        var client = new Client();
+        FillNewUser(client, login, password, fullName, phone);   // все проверки и хеш пароля внутри
         _state.Users.Add(client);
         CurrentUser = client;
         return client;
@@ -95,6 +70,48 @@ public class AuthService
 
         CurrentUser.Password = PasswordHasher.HashPassword(newPassword);
         Logout();
+    }
+
+    public bool HasAdmin() => _state.Users.Any(u => u.Role == UserRole.Admin);
+
+    public Admin CreateFirstAdmin(string login, string password, string fullName, string phone)
+    {
+        if (HasAdmin())
+            throw new InvalidOperationException("Администратор уже создан.");
+
+        var admin = new Admin();
+        FillNewUser(admin, login, password, fullName, phone);
+        _state.Users.Add(admin);
+        return admin;
+    }
+
+    public Trainer RegisterTrainer(string login, string password, string fullName,
+                                   string phone, string specialization)
+    {
+        EnsureRole(UserRole.Admin);
+
+        var trainer = new Trainer { Specialization = (specialization ?? string.Empty).Trim() };
+        FillNewUser(trainer, login, password, fullName, phone);
+        _state.Users.Add(trainer);
+        return trainer;
+    }
+
+    private void FillNewUser(User user, string login, string password, string fullName, string phone)
+    {
+        if (string.IsNullOrWhiteSpace(login)) throw new ArgumentException("Укажите логин.");
+        if (string.IsNullOrWhiteSpace(fullName)) throw new ArgumentException("Укажите ФИО.");
+        if (string.IsNullOrWhiteSpace(phone)) throw new ArgumentException("Укажите телефон.");
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 4)
+            throw new ArgumentException("Пароль должен содержать минимум 4 символа.");
+
+        string normalizedLogin = login.Trim();
+        if (_state.Users.Any(u => u.Login.Equals(normalizedLogin, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Пользователь с таким логином уже существует.");
+
+        user.Login = normalizedLogin;
+        user.FullName = fullName.Trim();
+        user.Phone = phone.Trim();
+        user.Password = PasswordHasher.HashPassword(password);
     }
 
 }
