@@ -179,7 +179,8 @@ namespace FitnessClubApp.Controls
             _numProdStock = new NumericUpDown { Width = 140, Minimum = 0, Maximum = 10000, Value = 20 };
             _numProdSessions = new NumericUpDown { Width = 140, Minimum = 0, Maximum = 365, Value = 8 };
             _numProdDays = new NumericUpDown { Width = 140, Minimum = 0, Maximum = 365, Value = 30 };
-
+            _cmbProdType.SelectedIndexChanged += (_, _) => UpdateProductFieldsState();
+            UpdateProductFieldsState();
             var btnAddProduct = new Button
             {
                 Text = "Добавить в каталог",
@@ -510,6 +511,7 @@ namespace FitnessClubApp.Controls
             _numProdStock.Value = p.StockQuantity;
             _numProdSessions.Value = p.SessionsCount;
             _numProdDays.Value = p.ValidityDays;
+            UpdateProductFieldsState();
         }
 
         private void BtnUpdateProduct_Click(object? sender, EventArgs e)
@@ -622,7 +624,38 @@ namespace FitnessClubApp.Controls
                 MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
+        private static void SetValue(NumericUpDown n, decimal value) =>
+    n.Value = Math.Clamp(value, n.Minimum, n.Maximum);
 
+        private void UpdateProductFieldsState()
+        {
+            
+            if (_cmbProdType == null || _numProdStock == null ||
+                _numProdSessions == null || _numProdDays == null) return;
+
+            if (_cmbProdType.SelectedItem is not ProductTypeItem item) return;
+
+            switch (item.Type)
+            {
+                case ProductType.Membership:
+                    _numProdStock.Enabled = false; SetValue(_numProdStock, 0);
+                    _numProdSessions.Enabled = true; if (_numProdSessions.Value == 0) SetValue(_numProdSessions, 8);
+                    _numProdDays.Enabled = true; if (_numProdDays.Value == 0) SetValue(_numProdDays, 30);
+                    break;
+
+                case ProductType.PersonalTraining:
+                    _numProdStock.Enabled = false; SetValue(_numProdStock, 0);
+                    _numProdSessions.Enabled = false; SetValue(_numProdSessions, 1);
+                    _numProdDays.Enabled = true; if (_numProdDays.Value == 0) SetValue(_numProdDays, 14);
+                    break;
+
+                case ProductType.Goods:
+                    _numProdStock.Enabled = true;
+                    _numProdSessions.Enabled = false; SetValue(_numProdSessions, 0);
+                    _numProdDays.Enabled = false; SetValue(_numProdDays, 0);
+                    break;
+            }
+        }
         private sealed record TrainerItem(Guid Id, string Name)
         {
             public override string ToString() => Name;

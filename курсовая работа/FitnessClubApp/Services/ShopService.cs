@@ -19,7 +19,7 @@ public class ShopService
     {
         ArgumentNullException.ThrowIfNull(product);
         _auth.EnsureRole(UserRole.Admin);
-
+        NormalizeByType(product);
         DomainValidator.ValidateProduct(product);
 
         var existing = _state.Catalog.FirstOrDefault(p => p.Id == product.Id);
@@ -108,7 +108,6 @@ public class ShopService
         if (items.Count == 0)
             throw new InvalidOperationException("Корзина пуста.");
 
-        // 1. Сначала проверяем всё, ничего не меняя: покупка либо проходит целиком, либо не проходит совсем
         foreach (var item in items)
         {
             DomainValidator.ValidateProduct(item.Product);
@@ -127,14 +126,24 @@ public class ShopService
                     $"Недостаточно товара «{product.Name}» на складе (в наличии {product.StockQuantity} шт.).");
         }
 
-        // 2. Теперь оформляем каждую позицию уже проверенным методом
         var orders = new List<Order>();
         foreach (var item in items)
             orders.Add(BuyProduct(c, item.Product, item.Quantity));
 
         return orders;
     }
-
+    private static void NormalizeByType(Product p)
+    {
+        switch (p.Type)
+        {
+            case ProductType.Goods:
+                p.SessionsCount = 0; p.ValidityDays = 0; break;
+            case ProductType.Membership:
+                p.StockQuantity = 0; break;
+            case ProductType.PersonalTraining:
+                p.StockQuantity = 0; p.SessionsCount = 1; break;
+        }
+    }
     public List<Order> GetClientOrders(Guid clientId) =>
         _state.Orders.Where(o => o.ClientId == clientId).OrderByDescending(o => o.CreatedAt).ToList();
 
