@@ -14,7 +14,7 @@ public partial class ClientDetailsForm : Form
         Size = new Size(860, 640);
         StartPosition = FormStartPosition.CenterParent;
         MinimumSize = new Size(700, 480);
-
+        Theme.Apply(this);
         DateTime now = DateTime.Now;
         var memberships = ctx.State.Memberships
             .Where(m => m.ClientId == client.Id)
@@ -112,4 +112,4 @@ public partial class ClientDetailsForm : Form
             grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = h });
         return grid;
     }
-}
+    }

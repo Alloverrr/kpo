@@ -1,6 +1,6 @@
 ﻿using System.Drawing;
 using System.Windows.Forms;
-
+using FitnessClubApp.Controls;
 namespace FitnessClubApp.Forms;
 
 public partial class FirstRunForm : Form
@@ -10,7 +10,6 @@ public partial class FirstRunForm : Form
     private readonly TextBox _txtLogin = new() { Width = 220 };
     private readonly TextBox _txtPassword = new() { Width = 220, UseSystemPasswordChar = true };
     private readonly TextBox _txtPhone = new() { Width = 220 };
-
     public FirstRunForm(AppContext ctx)
     {
         _ctx = ctx;
@@ -31,6 +30,7 @@ public partial class FirstRunForm : Form
         layout.Controls.Add(btn, 1, 4);
         Controls.Add(layout);
         AcceptButton = btn;
+        Theme.Apply(this);
     }
 
     private static void AddRow(TableLayoutPanel layout, string label, Control input)

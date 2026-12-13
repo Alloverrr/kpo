@@ -43,7 +43,6 @@ namespace FitnessClubApp.Controls
             foreach (Control child in control.Controls)
                 Apply(child);
 
-            // красим и то, что добавится позже
             control.ControlAdded += (_, e) =>
             {
                 if (e.Control != null) Apply(e.Control);

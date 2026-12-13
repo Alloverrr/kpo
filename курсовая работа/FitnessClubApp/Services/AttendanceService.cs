@@ -33,7 +33,29 @@ public class AttendanceService
 
         b.MarkAttendance(attended);
     }
+    public (int Marked, List<string> Errors) MarkAttendanceBulk(IEnumerable<Booking> bookings, bool attended)
+    {
+        ArgumentNullException.ThrowIfNull(bookings);
+        _auth.EnsureRole(UserRole.Trainer, UserRole.Admin);
 
+        int marked = 0;
+        var errors = new List<string>();
+
+        foreach (var booking in bookings)
+        {
+            try
+            {
+                MarkAttendance(booking, attended);   // все проверки остаются в одном месте
+                marked++;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException)
+            {
+                errors.Add(ex.Message);
+            }
+        }
+
+        return (marked, errors.Distinct().ToList());
+    }
     public List<Booking> GetHistoryForClient(Guid clientId) =>
         _state.Bookings.Where(b => b.ClientId == clientId).OrderByDescending(b => b.BookedAt).ToList();
 }
