@@ -198,14 +198,14 @@ namespace FitnessClubApp.Controls
             _lstAdminCatalog.SelectedIndexChanged += (_, _) => FillProductForm();
 
             form.Controls.AddRange([
-                new Label { Text = "Название:", AutoSize = true }, _txtProdName,
-                new Label { Text = "Тип:", AutoSize = true }, _cmbProdType,
-                new Label { Text = "Цена (руб.):", AutoSize = true }, _numProdPrice,
-                new Label { Text = "Остаток (для товаров):", AutoSize = true }, _numProdStock,
-                new Label { Text = "Кол-во занятий (абонемент):", AutoSize = true }, _numProdSessions,
-                new Label { Text = "Срок действия (дней):", AutoSize = true }, _numProdDays,
-                btnAddProduct, btnUpdateProduct, btnDeleteProduct
-            ]);
+             new Label { Text = "Название:", AutoSize = true }, _txtProdName,
+             new Label { Text = "Тип:", AutoSize = true }, _cmbProdType,
+             new Label { Text = "Цена (руб.):", AutoSize = true }, _numProdPrice,
+             new Label { Text = "Остаток (для товаров):", AutoSize = true }, _numProdStock,
+             new Label { Text = "Количество занятий (абонемент):", AutoSize = true }, _numProdSessions,
+             new Label { Text = "Срок действия (дней):", AutoSize = true }, _numProdDays,
+             btnAddProduct, btnUpdateProduct, btnDeleteProduct
+]);
 
             layout.Controls.Add(_lstAdminCatalog, 0, 0);
             layout.Controls.Add(form, 1, 0);
@@ -266,17 +266,21 @@ namespace FitnessClubApp.Controls
                 Size = new Size(200, 32)
             };
             btnDeleteSession.Click += BtnDeleteSession_Click;
+            var btnUpdateSession = new Button { Text = "Сохранить изменения", Size = new Size(200, 32) };
+            btnUpdateSession.Click += BtnUpdateSession_Click;
 
+            _lstAdminSessions.SelectedIndexChanged += (_, _) => FillSessionForm();
             form.Controls.AddRange([
-                new Label { Text = "Название:", AutoSize = true }, _txtSessionTitle,
-                new Label { Text = "Зал:", AutoSize = true }, _txtSessionHall,
-                new Label { Text = "Тренер:", AutoSize = true }, _cmbSessionTrainer,
-                new Label { Text = "Дата и время:", AutoSize = true }, _dtpSessionStart,
-                new Label { Text = "Макс. участников:", AutoSize = true }, _numSessionMax,
-                _chkSessionPersonal,
-                btnAddSession,
-                btnDeleteSession
-            ]);
+               new Label { Text = "Название:", AutoSize = true }, _txtSessionTitle,
+               new Label { Text = "Зал:", AutoSize = true }, _txtSessionHall,
+               new Label { Text = "Тренер:", AutoSize = true }, _cmbSessionTrainer,
+               new Label { Text = "Дата и время:", AutoSize = true }, _dtpSessionStart,
+               new Label { Text = "Макс. участников:", AutoSize = true }, _numSessionMax,
+               _chkSessionPersonal,
+               btnAddSession,
+               btnUpdateSession,
+               btnDeleteSession
+]);
 
             layout.Controls.Add(_lstAdminSessions, 0, 0);
             layout.Controls.Add(form, 1, 0);
@@ -621,6 +625,60 @@ namespace FitnessClubApp.Controls
             catch (Exception ex)
             {
                 _ctx.Logger.Error(nameof(BtnDeleteSession_Click), ex);
+                MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        private TrainingSession? GetSelectedAdminSession()
+        {
+            int i = _lstAdminSessions.SelectedIndex;
+            return i >= 0 && i < _ctx.State.Sessions.Count ? _ctx.State.Sessions[i] : null;
+        }
+
+        private void FillSessionForm()
+        {
+            if (GetSelectedAdminSession() is not { } s) return;
+
+            _txtSessionTitle.Text = s.Title;
+            _txtSessionHall.Text = s.HallName;
+            _chkSessionPersonal.Checked = s.IsPersonal;
+            SetValue(_numSessionMax, s.MaxParticipants);
+            _dtpSessionStart.Value = s.StartTime;
+
+            var trainerItem = _cmbSessionTrainer.Items.OfType<TrainerItem>()
+                .FirstOrDefault(t => t.Id == s.TrainerId);
+            if (trainerItem != null)
+                _cmbSessionTrainer.SelectedItem = trainerItem;
+        }
+
+        private void BtnUpdateSession_Click(object? sender, EventArgs e)
+        {
+            if (GetSelectedAdminSession() is not { } session)
+            {
+                MessageBox.Show("Выберите тренировку в списке.", "Расписание",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (_cmbSessionTrainer.SelectedItem is not TrainerItem trainer)
+            {
+                MessageBox.Show("Выберите тренера.", "Расписание",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                _ctx.Schedule.UpdateSession(session.Id, _txtSessionTitle.Text, _txtSessionHall.Text,
+                    trainer.Id, _dtpSessionStart.Value, (int)_numSessionMax.Value, _chkSessionPersonal.Checked);
+
+                RefreshData();
+                DataChanged?.Invoke();
+                MessageBox.Show("Изменения сохранены.", "Расписание",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                _ctx.Logger.Error(nameof(BtnUpdateSession_Click), ex);
                 MessageBox.Show(ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }

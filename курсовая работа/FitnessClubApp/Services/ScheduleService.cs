@@ -107,7 +107,54 @@ public class ScheduleService
             membership?.Extend(0, 1);
         }
     }
+    public void UpdateSession(Guid sessionId, string title, string hallName, Guid trainerId,
+                          DateTime startTime, int maxParticipants, bool isPersonal)
+    {
+        _auth.EnsureRole(UserRole.Admin);
 
+        var session = _state.Sessions.FirstOrDefault(s => s.Id == sessionId)
+                      ?? throw new InvalidOperationException("Занятие не найдено.");
+
+        if (session.StartTime <= DateTime.Now)
+            throw new InvalidOperationException("Нельзя изменить начавшуюся или прошедшую тренировку.");
+
+        if (!_state.Users.OfType<Trainer>().Any(t => t.Id == trainerId))
+            throw new InvalidOperationException("Тренер не найден.");
+
+        int activeBookings = _state.Bookings.Count(b =>
+            b.SessionId == session.Id && b.Status != BookingStatus.Cancelled);
+
+        if (isPersonal != session.IsPersonal && activeBookings > 0)
+            throw new InvalidOperationException(
+                "Нельзя менять вид занятия, пока на него есть записи: у клиентов абонементы другого вида.");
+
+        int max = isPersonal ? 1 : maxParticipants;
+        if (max < activeBookings)
+            throw new InvalidOperationException(
+                $"Нельзя поставить мест меньше, чем уже записано клиентов ({activeBookings}).");
+
+        var candidate = new TrainingSession
+        {
+            Id = session.Id,
+            TrainerId = trainerId,
+            Title = title?.Trim() ?? string.Empty,
+            Direction = title?.Trim() ?? string.Empty,
+            HallName = hallName?.Trim() ?? string.Empty,
+            StartTime = startTime,
+            DurationMinutes = session.DurationMinutes,
+            IsPersonal = isPersonal,
+            MaxParticipants = max
+        };
+        DomainValidator.ValidateTrainingSession(candidate);
+
+        session.TrainerId = candidate.TrainerId;
+        session.Title = candidate.Title;
+        session.Direction = candidate.Direction;
+        session.HallName = candidate.HallName;
+        session.StartTime = candidate.StartTime;
+        session.IsPersonal = candidate.IsPersonal;
+        session.MaxParticipants = candidate.MaxParticipants;
+    }
     public List<Booking> GetClientBookings(Guid clientId) =>
         _state.Bookings.Where(b => b.ClientId == clientId).ToList();
 
