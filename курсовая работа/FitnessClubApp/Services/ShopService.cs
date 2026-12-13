@@ -99,6 +99,41 @@ public class ShopService
 
         return order;
     }
+    public List<Order> BuyCart(Client c, IReadOnlyList<CartItem> items)
+    {
+        ArgumentNullException.ThrowIfNull(c);
+        ArgumentNullException.ThrowIfNull(items);
+        _auth.EnsureRole(UserRole.Client);
+
+        if (items.Count == 0)
+            throw new InvalidOperationException("Корзина пуста.");
+
+        // 1. Сначала проверяем всё, ничего не меняя: покупка либо проходит целиком, либо не проходит совсем
+        foreach (var item in items)
+        {
+            DomainValidator.ValidateProduct(item.Product);
+            if (item.Quantity <= 0)
+                throw new ArgumentOutOfRangeException(nameof(items), "Количество должно быть больше нуля.");
+        }
+
+        foreach (var group in items
+                     .Where(i => i.Product.Type == ProductType.Goods)
+                     .GroupBy(i => i.Product.Id))
+        {
+            var product = group.First().Product;
+            int needed = group.Sum(i => i.Quantity);
+            if (product.StockQuantity < needed)
+                throw new InvalidOperationException(
+                    $"Недостаточно товара «{product.Name}» на складе (в наличии {product.StockQuantity} шт.).");
+        }
+
+        // 2. Теперь оформляем каждую позицию уже проверенным методом
+        var orders = new List<Order>();
+        foreach (var item in items)
+            orders.Add(BuyProduct(c, item.Product, item.Quantity));
+
+        return orders;
+    }
 
     public List<Order> GetClientOrders(Guid clientId) =>
         _state.Orders.Where(o => o.ClientId == clientId).OrderByDescending(o => o.CreatedAt).ToList();
